@@ -104,6 +104,38 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .trip-list{display:grid;grid-template-columns:1fr;gap:10px}
 @media(min-width:900px){.trip-list{grid-template-columns:1fr 1fr}}
 .chip-teal{background:#e8f1f5;color:#2f6f86}
+/* ---- 出行：路线节点 + 方案对比 ---- */
+.trip-sum{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.trip-sum>div{flex:1;min-width:90px;background:#f7f9fc;border-radius:10px;padding:8px 10px}
+.trip-sum span{display:block;font-size:11.5px;color:var(--sub)}
+.trip-sum b{display:block;font-size:15px;margin-top:2px}
+.trip-sum em{display:block;font-style:normal;font-size:11.5px;color:var(--sub)}
+.node-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.node-badge{width:22px;height:22px;min-width:22px;border-radius:50%;color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;margin-top:2px}
+.node-pick{margin-top:8px;font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;background:#f6f8fb;border-radius:8px;padding:7px 10px}
+.node-pick span{font-size:11.5px;color:var(--sub)}
+.node-pick b{font-size:13.5px}
+.node-pick em{font-style:normal;font-size:12.5px;color:var(--acc)}
+.node-pick.muted{color:var(--sub);font-size:12.5px}
+.cmp-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.cmp-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.cmp-card.active{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.cmp-card span{font-size:11.5px;color:var(--sub)}
+.cmp-card b{font-size:16px}
+.cmp-card em{font-style:normal;font-size:12px;color:var(--sub)}
+.cmp-card .btn{margin-top:6px;min-height:34px;font-size:12.5px}
+.cmp-node{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+.cmp-node:first-child{border-top:0;padding-top:0;margin-top:0}
+.cmp-h{font-size:13px;font-weight:600;color:var(--txt);margin-bottom:6px}
+.cmp-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#f8fafc;border:1px solid transparent;border-radius:9px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+.cmp-row.on{background:#eef3fa;border-color:var(--acc)}
+.cmp-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cmp-row .du{color:var(--sub);font-size:12.5px;min-width:64px}
+.cmp-row .mo{min-width:52px;text-align:right;font-weight:600}
+.cmp-row .pick{font-size:11.5px;color:var(--acc);min-width:30px;text-align:right}
+.scheme-row{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px;display:flex;flex-direction:column;gap:6px}
+.scheme-row input{font-size:16px;min-height:40px}
+@media(max-width:520px){.cmp-cards{grid-template-columns:repeat(3,1fr);gap:6px}.cmp-card{padding:8px}.cmp-card span{font-size:10.5px}.cmp-card b{font-size:14px}.cmp-card em{font-size:10.5px}.cmp-card .btn{min-height:30px;font-size:11.5px;padding:0}.cmp-row{flex-wrap:wrap}.cmp-row .du,.cmp-row .mo{min-width:auto}}
 .cal-ev.overdue{background:var(--danger-soft);color:var(--danger)}
 .day-panel .item-row{padding:8px 2px}
 /* ---------- 企划 ---------- */
@@ -247,7 +279,7 @@ var ICONS = {
   demo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>'
 };
 var state = {
-  view:'home', store:null, calY:0, calM:0, selDate:null, projectId:null, uid:'',
+  view:'home', store:null, calY:0, calM:0, selDate:null, projectId:null, tripId:null, uid:'',
   showArchived:false, query:'', filterCat:'', filterStatus:'', hideDone:false
 };
 var pendingConfirm = null;
@@ -307,6 +339,19 @@ function ensureDefaultProject(){
       demo:false, created:todayStr()});
   }
 }
+function dedupeDefaultProject(){
+  // 多设备各自首次打开都会创建「日常事务」→ 同步后可能出现多条，合并到最早的一条
+  var st = state.store;
+  var dupes = st.projects.filter(function(p){ return p.name === '日常事务'; });
+  if(dupes.length <= 1) return;
+  dupes.sort(function(a, b){ return String(a.created || '').localeCompare(String(b.created || '')); });
+  var keep = dupes[0];
+  dupes.slice(1).forEach(function(d){
+    st.tasks.forEach(function(t){ if(t.projectId === d.id) t.projectId = keep.id; });
+    st.events.forEach(function(e){ if(e.projectId === d.id) e.projectId = keep.id; });
+    st.projects = st.projects.filter(function(x){ return x.id !== d.id; });
+  });
+}
 function seedDemo(){
   var st = blankStore(), t = todayStr();
   var D = function(off){ return addDays(t, off); };
@@ -321,8 +366,10 @@ function seedDemo(){
     ], demo:true, created:t};
   var p4 = {id:uid(), name:'出租屋布置构想', category:'生活', status:'构思中', priority:'低', tags:'家庭布置',
     start:'', end:'', desc:'慢慢攒参考，不着急。', longterm:false, archived:false, links:[], goals:[], demo:true, created:t};
+  var p5 = {id:uid(), name:'杭州周末游', category:'出行', status:'筹备中', priority:'中', tags:'周末,短途',
+    start:D(5), end:D(7), desc:'两天一夜，西湖 + 灵隐寺。', longterm:false, archived:false, links:[], goals:[], demo:true, created:t};
   p1.links.push(p2.id); p2.links.push(p1.id);
-  st.projects = [p1, p2, p3, p4];
+  st.projects = [p1, p2, p3, p4, p5];
   st.tasks = [
     {id:uid(), projectId:p2.id, group:'沟通清单', title:'联系摄影师', done:false, exec:'进行中', due:D(2), milestone:true, priority:'高', estFee:3000, note:'看作品集后确定档期', demo:true, created:t},
     {id:uid(), projectId:p2.id, group:'采购清单', title:'购买COS服', done:false, exec:'未开始', due:D(3), milestone:false, priority:'中', estFee:800, note:'', demo:true, created:t},
@@ -342,21 +389,24 @@ function seedDemo(){
     {id:uid(), title:'', content:'拱形门洞 + 奶油色墙面的客厅参考', link:'', tag:'家庭布置', ideaState:'未整理', refType:'', refId:'', demo:true, created:t},
     {id:uid(), title:'冰岛极光旅行资料', content:'', link:'https://example.com/aurora', tag:'旅行', ideaState:'未整理', refType:'', refId:'', demo:true, created:t}
   ];
+  function node(type, title, date, time, from, to, schemes){
+    var ns = schemes.map(function(x){ return {id:uid(), label:x[0], mins:x[1], cost:x[2]}; });
+    return {id:uid(), type:type, title:title, date:date, time:time, from:from || '', to:to || '',
+      note:'', schemes:ns, pick:ns[0].id};
+  }
   st.trips = [
-    {id:uid(), dest:'杭州', start:D(5), end:D(7), transport:'高铁', lodging:'西湖边民宿',
-     note:'周末短途，散步 + 拍照', packing:[
-       {id:uid(), name:'身份证', cat:'证件', done:true},
-       {id:uid(), name:'充电宝', cat:'电子', done:true},
-       {id:uid(), name:'相机 + 备用电池', cat:'电子', done:false},
-       {id:uid(), name:'换洗衣物 2 套', cat:'衣物', done:false},
-       {id:uid(), name:'洗漱包', cat:'洗漱', done:false},
-       {id:uid(), name:'常用药', cat:'药品', done:false}
-     ], demo:true, created:t},
-    {id:uid(), dest:'乌鲁木齐', start:D(180), end:D(194), transport:'飞机', lodging:'待定',
-     note:'北疆环线，与「新疆旅行企划」一起筹备', packing:[
-       {id:uid(), name:'防晒霜', cat:'洗漱', done:false},
-       {id:uid(), name:'冲锋衣', cat:'衣物', done:false}
-     ], demo:true, created:t}
+    {id:uid(), dest:'杭州', projectId:p5.id, start:D(5), end:D(7), note:'周末短途，散步 + 拍照', nodes:[
+      node('交通', '去程', D(5), '09:20-11:30', '上海虹桥', '杭州东',
+        [['高铁二等座', 130, 220], ['飞机 + 机场快线', 165, 480], ['自驾', 150, 180]]),
+      node('住宿', '西湖边民宿', D(5), '', '', '', [['湖景大床房 ×2 晚', 0, 760], ['连锁酒店 ×2 晚', 0, 520]]),
+      node('景点', '灵隐寺 + 飞来峰', D(6), '09:00-12:00', '', '', [['门票 + 索道', 180, 100], ['只逛飞来峰', 120, 45]]),
+      node('交通', '返程', D(7), '17:00-19:10', '杭州东', '上海虹桥', [['高铁二等座', 130, 220], ['飞机', 100, 460]])
+    ], demo:true, created:t},
+    {id:uid(), dest:'乌鲁木齐', projectId:p1.id, start:D(180), end:D(194), note:'北疆环线，与「新疆旅行企划」一起筹备', nodes:[
+      node('交通', '去程', D(180), '', '上海', '乌鲁木齐', [['飞机直飞', 350, 1800], ['高铁 + 中转', 1980, 760]]),
+      node('住宿', '乌鲁木齐酒店', D(180), '', '', '', [['市中心酒店 ×2 晚', 0, 1200], ['青年旅舍 ×2 晚', 0, 400]]),
+      node('景点', '赛里木湖', D(185), '', '', '', [['包车一天', 600, 600], ['拼车 + 门票', 480, 260]])
+    ], demo:true, created:t}
   ];
   st.meta = {seeded:t};
   state.store = st;
@@ -473,9 +523,9 @@ function toServer(kind, rec){
   };
   if(kind === 'trips') return {
     id: rec.id, user_id: state.uid, dest: rec.dest || '(未命名出行)',
+    project_id: rec.projectId || null,
     start_date: rec.start || null, end_date: rec.end || null,
-    transport: rec.transport || '', lodging: rec.lodging || '',
-    note: rec.note || '', packing: rec.packing || [],
+    note: rec.note || '', nodes: rec.nodes || [],
     deleted: !!rec.deleted, updated_at: upd
   };
   return {
@@ -517,9 +567,9 @@ function fromServer(kind, r){
     created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
   };
   if(kind === 'trips') return {
-    id: r.id, dest: r.dest || '', start: r.start_date || '', end: r.end_date || '',
-    transport: r.transport || '', lodging: r.lodging || '', note: r.note || '',
-    packing: Array.isArray(r.packing) ? r.packing : [],
+    id: r.id, dest: r.dest || '', projectId: r.project_id || '',
+    start: r.start_date || '', end: r.end_date || '', note: r.note || '',
+    nodes: Array.isArray(r.nodes) ? r.nodes : [],
     created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
   };
   var src = Array.isArray(r.source_of) && r.source_of.length ? String(r.source_of[0]).split(':') : [];
@@ -662,6 +712,7 @@ function runSync(first){
   return Promise.all(TABLES.map(function(k){ return pullTable(k); }))
     .then(function(results){
       TABLES.forEach(function(k, i){ applyServer(k, results[i]); });
+      dedupeDefaultProject();   // 合并多设备产生的重复「日常事务」，删除项会随本次推送写入墓碑
       return doPush(diffLocal());
     })
     .then(function(){
@@ -1161,7 +1212,10 @@ function renderInbox(){
   $('view-inbox').innerHTML = html;
 }
 
-/* ---------- 出行 ---------- */
+/* ---------- 出行（企划下属的路线规划 + 节点方案对比） ---------- */
+var NODE_TYPES = ['交通','住宿','景点','活动','餐饮'];
+var NODE_COLORS = {交通:'#3d5e94', 住宿:'#77539e', 景点:'#2e7d54', 活动:'#c17a3a', 餐饮:'#c25b3a'};
+
 function findTrip(id){ return (state.store.trips || []).filter(function(x){ return x.id === id; })[0]; }
 function tripStatus(tr){
   var t = todayStr();
@@ -1177,27 +1231,68 @@ function tripLen(tr){
 }
 function tripCd(tr){
   var st = tripStatus(tr), t = todayStr();
-  if(st === '进行中'){
-    var day = Math.round((parseD(t) - parseD(tr.start)) / 86400000) + 1;
-    return '第 ' + day + ' 天';
-  }
+  if(st === '进行中') return '第 ' + (Math.round((parseD(t) - parseD(tr.start)) / 86400000) + 1) + ' 天';
   if(st === '已结束') return '已结束';
   if(st === '待定') return '日期待定';
   var n = Math.round((parseD(tr.start) - parseD(t)) / 86400000);
   return n <= 0 ? '今天出发' : '还有 ' + n + ' 天';
 }
-function tripPack(tr){
-  var pk = tr.packing || [];
-  return { done: pk.filter(function(x){ return x.done; }).length, total: pk.length };
+function tripProject(tr){
+  return tr.projectId ? state.store.projects.filter(function(p){ return p.id === tr.projectId; })[0] : null;
+}
+function nodeSchemes(n){ return (n && n.schemes) || []; }
+function nodePick(n){
+  var sc = nodeSchemes(n);
+  if(!sc.length) return null;
+  return sc.filter(function(s){ return s.id === n.pick; })[0] || sc[0];
+}
+function nodeMins(n){ var s = nodePick(n); return s ? (Number(s.mins) || 0) : 0; }
+function nodeCost(n){ var s = nodePick(n); return s ? (Number(s.cost) || 0) : 0; }
+function fmtDur(m){
+  m = Math.round(Number(m) || 0);
+  if(!m) return '—';
+  var h = Math.floor(m / 60), mm = m % 60;
+  if(!h) return m + ' 分钟';
+  return h + ' 小时' + (mm ? ' ' + mm + ' 分' : '');
+}
+function bestScheme(n, mode){
+  var sc = nodeSchemes(n);
+  if(!sc.length) return null;
+  if(mode === 'chosen') return nodePick(n);
+  var best = null;
+  sc.forEach(function(s){
+    if(!best) { best = s; return; }
+    if(mode === 'cheap' && (Number(s.cost) || 0) < (Number(best.cost) || 0)) best = s;
+    if(mode === 'fast' && (Number(s.mins) || 0) < (Number(best.mins) || 0)) best = s;
+  });
+  return best;
+}
+function tripTotals(tr, mode){
+  var cost = 0, mins = 0, cnt = 0;
+  (tr.nodes || []).forEach(function(n){
+    var s = bestScheme(n, mode || 'chosen');
+    if(!s) return;
+    cost += Number(s.cost) || 0;
+    mins += Number(s.mins) || 0;
+    cnt++;
+  });
+  return { cost: cost, mins: mins, nodes: cnt };
+}
+function tripNodesSorted(tr){
+  // 只按日期排序（稳定排序，同日保持录入顺序：去程 → 住宿 → 景点 → 返程）
+  return (tr.nodes || []).slice().sort(function(a, b){
+    return String(a.date || '9999-99-99').localeCompare(String(b.date || '9999-99-99'));
+  });
 }
 function tripCardHTML(tr){
-  var st = tripStatus(tr), pk = tripPack(tr);
-  var pct = pk.total ? Math.round(pk.done / pk.total * 100) : 0;
+  var st = tripStatus(tr), cur = tripTotals(tr, 'chosen');
+  var cheap = tripTotals(tr, 'cheap'), fast = tripTotals(tr, 'fast');
   var stCls = st === '进行中' ? 'chip-green' : (st === '已结束' ? 'chip-gray' : 'chip-blue');
+  var pr = tripProject(tr);
   var sub = [];
+  if(pr) sub.push('<span class="chip chip-teal">' + esc(pr.name) + '</span>');
   if(tr.start) sub.push('<span class="chip chip-gray">' + fmtCN(tr.start) + (tr.end && tr.end !== tr.start ? ' ~ ' + fmtCN(tr.end) : '') + ' · ' + tripLen(tr) + ' 天</span>');
-  if(tr.transport) sub.push('<span class="chip chip-gray">' + esc(tr.transport) + '</span>');
-  if(tr.lodging) sub.push('<span class="chip chip-gray">宿 ' + esc(tr.lodging) + '</span>');
+  sub.push('<span class="chip chip-gray">' + (tr.nodes || []).length + ' 个节点</span>');
   if(tr.demo) sub.push('<span class="chip chip-orange">示例</span>');
   return '<div class="card trip-card">' +
     '<div class="row" style="gap:8px;flex-wrap:nowrap;align-items:center">' +
@@ -1205,15 +1300,19 @@ function tripCardHTML(tr){
     '<span style="flex:1"></span>' +
     '<button class="icon-btn" data-act="trip-edit" data-id="' + tr.id + '" title="编辑">' + ICONS.edit + '</button>' +
     '<button class="icon-btn" data-act="trip-del" data-id="' + tr.id + '" title="删除">' + ICONS.trash + '</button></div>' +
-    '<div class="item-sub" style="margin-top:6px">' +
-    '<span class="chip ' + stCls + '">' + st + '</span>' +
+    '<div class="item-sub" style="margin-top:6px"><span class="chip ' + stCls + '">' + st + '</span>' +
     '<span class="chip chip-gray">' + tripCd(tr) + '</span>' + sub.join('') + '</div>' +
     (tr.note ? '<div style="font-size:13px;color:var(--sub);margin-top:8px">' + esc(tr.note) + '</div>' : '') +
-    '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span style="font-size:12.5px;color:var(--sub);min-width:64px">打包 ' + pk.done + '/' + pk.total + '</span>' +
-    '<div class="pbar" style="flex:1"><i style="width:' + pct + '%"></i></div>' +
-    '<button class="btn btn-sm" data-act="trip-open" data-id="' + tr.id + '">打包清单</button></div></div>';
+    '<div class="trip-sum">' +
+    '<div><span>当前方案</span><b>' + (cur.nodes ? money(cur.cost) : '—') + '</b><em>' + (cur.nodes ? fmtDur(cur.mins) : '未规划') + '</em></div>' +
+    '<div><span>最省钱</span><b>' + (cheap.nodes ? money(cheap.cost) : '—') + '</b><em>' + (cheap.nodes ? fmtDur(cheap.mins) : '—') + '</em></div>' +
+    '<div><span>最快</span><b>' + (fast.nodes ? money(fast.cost) : '—') + '</b><em>' + (fast.nodes ? fmtDur(fast.mins) : '—') + '</em></div>' +
+    '</div>' +
+    '<button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%" data-act="trip-open" data-id="' + tr.id + '">规划路线 / 对比方案</button>' +
+    '</div>';
 }
 function renderTrips(){
+  if(state.tripId){ renderTripDetail(); return; }
   var trips = (state.store.trips || []).slice().sort(function(a, b){
     return String(a.start || 'z').localeCompare(String(b.start || 'z'));
   });
@@ -1223,7 +1322,7 @@ function renderTrips(){
     if(s === '进行中') ing.push(tr); else if(s === '已结束') past.push(tr); else up.push(tr);
   });
   var html = '<div class="proj-toolbar"><button class="btn btn-primary" data-act="trip-new">' + ICONS.plus + '新增出行</button>' +
-    '<span style="font-size:13px;color:var(--sub)">行李打包清单 · 起止节点自动上日历</span></div>';
+    '<span style="font-size:13px;color:var(--sub)">从企划出发规划路线 · 每个节点可对比多套方案</span></div>';
   function sec(title, arr){
     if(!arr.length) return '';
     return '<div class="sec"><div class="sec-h">' + title + '<span class="cnt">' + arr.length + '</span></div>' +
@@ -1231,58 +1330,137 @@ function renderTrips(){
   }
   html += sec('进行中', ing) + sec('即将出发', up) + sec('已结束', past);
   if(!trips.length){
-    html += '<div class="empty">还没有出行计划<br>点「新增出行」记录行程，行李清单会自动按分类整理</div>';
+    html += '<div class="empty">还没有出行规划<br>先建一个出行，再按交通 / 住宿 / 景点逐个加节点，每个节点可以放多套方案对比</div>';
+  }
+  $('view-trips').innerHTML = html;
+}
+function nodeRowHTML(n, idx){
+  var pick = nodePick(n), sc = nodeSchemes(n);
+  var color = NODE_COLORS[n.type] || '#8a94a6';
+  var subs = [];
+  if(n.date) subs.push('<span class="chip chip-gray">' + fmtCN(n.date) + (n.time ? ' ' + esc(n.time) : '') + '</span>');
+  if(n.from || n.to) subs.push('<span class="chip chip-gray">' + esc(n.from || '') + (n.to ? ' → ' + esc(n.to) : '') + '</span>');
+  if(sc.length > 1) subs.push('<span class="chip chip-orange">' + sc.length + ' 套方案</span>');
+  function schemeText(x){
+    var parts = [esc(x.label || '方案')];
+    if(Number(x.mins) > 0) parts.push(fmtDur(x.mins));
+    parts.push(money(x.cost) || '¥0');
+    return parts.join(' · ');
+  }
+  var sel = '';
+  if(sc.length > 1){
+    sel = '<select data-act="node-pick" data-id="' + n.id + '" style="margin-top:8px;font-size:13px;min-height:38px">' +
+      sc.map(function(x){
+        return '<option value="' + x.id + '"' + (pick && x.id === pick.id ? ' selected' : '') + '>' + schemeText(x) + '</option>';
+      }).join('') + '</select>';
+  }
+  return '<div class="node-card">' +
+    '<div class="row" style="gap:8px;flex-wrap:nowrap;align-items:flex-start">' +
+    '<span class="node-badge" style="background:' + color + '">' + (idx + 1) + '</span>' +
+    '<div style="flex:1;min-width:0">' +
+    '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">' +
+    '<span class="chip" style="background:' + color + '1a;color:' + color + '">' + esc(n.type || '节点') + '</span>' +
+    '<b style="font-size:15px">' + esc(n.title || '未命名节点') + '</b></div>' +
+    (subs.length ? '<div class="item-sub" style="margin-top:5px">' + subs.join('') + '</div>' : '') +
+    (sc.length === 1 && pick ? '<div class="node-pick"><span>方案</span><b>' + esc(pick.label || '方案') + '</b><em>' +
+      (Number(pick.mins) > 0 ? fmtDur(pick.mins) + ' · ' : '') + money(pick.cost) + '</em></div>' :
+      (sc.length === 0 ? '<div class="node-pick muted">还没有方案，点右侧编辑补充</div>' : '')) +
+    sel +
+    (n.note ? '<div style="font-size:12.5px;color:var(--sub);margin-top:6px">' + esc(n.note) + '</div>' : '') +
+    '</div>' +
+    '<button class="icon-btn" data-act="node-edit" data-id="' + n.id + '" title="编辑节点">' + ICONS.edit + '</button>' +
+    '<button class="icon-btn" data-act="node-del" data-id="' + n.id + '" title="删除节点">' + ICONS.trash + '</button>' +
+    '</div></div>';
+}
+function renderTripDetail(){
+  var tr = findTrip(state.tripId);
+  if(!tr){ state.tripId = null; renderTrips(); return; }
+  var nodes = tripNodesSorted(tr), pr = tripProject(tr);
+  var cur = tripTotals(tr, 'chosen'), cheap = tripTotals(tr, 'cheap'), fast = tripTotals(tr, 'fast');
+  var html = '<div class="detail-h"><button class="icon-btn" data-act="trip-back" title="返回">' + ICONS.back + '</button>' +
+    '<div style="flex:1;min-width:0"><h2 style="margin:0;font-size:20px">' + esc(tr.dest || '未命名出行') + '</h2>' +
+    '<div class="item-sub" style="margin-top:6px">' +
+    (pr ? '<span class="chip chip-teal">' + esc(pr.name) + '</span>' : '<span class="chip chip-gray">未关联企划</span>') +
+    (tr.start ? '<span class="chip chip-gray">' + fmtCN(tr.start) + (tr.end && tr.end !== tr.start ? ' ~ ' + fmtCN(tr.end) : '') + ' · ' + tripLen(tr) + ' 天</span>' : '') +
+    '<span class="chip chip-gray">' + tripStatus(tr) + '</span></div></div>' +
+    '<button class="btn btn-sm" data-act="trip-edit" data-id="' + tr.id + '">编辑</button></div>';
+
+  html += '<div class="cmp-cards">' +
+    '<div class="cmp-card active"><span>当前方案</span><b>' + (cur.nodes ? money(cur.cost) : '—') + '</b><em>' + (cur.nodes ? fmtDur(cur.mins) : '未规划') + '</em></div>' +
+    '<div class="cmp-card"><span>最省钱组合</span><b>' + (cheap.nodes ? money(cheap.cost) : '—') + '</b><em>' + (cheap.nodes ? fmtDur(cheap.mins) : '—') + '</em>' +
+    (cheap.nodes ? '<button class="btn btn-sm" data-act="apply-mode" data-id="' + tr.id + '" data-mode="cheap">套用</button>' : '') + '</div>' +
+    '<div class="cmp-card"><span>最快组合</span><b>' + (fast.nodes ? money(fast.cost) : '—') + '</b><em>' + (fast.nodes ? fmtDur(fast.mins) : '—') + '</em>' +
+    (fast.nodes ? '<button class="btn btn-sm" data-act="apply-mode" data-id="' + tr.id + '" data-mode="fast">套用</button>' : '') + '</div>' +
+    '</div>';
+
+  html += '<div class="sec"><div class="sec-h">路线节点<span class="cnt">' + nodes.length + '</span>' +
+    '<button class="btn btn-sm btn-primary" style="margin-left:auto" data-act="node-new">' + ICONS.plus + '添加节点</button></div>' +
+    (nodes.length ? nodes.map(nodeRowHTML).join('') :
+      '<div class="empty">还没有节点<br>按「交通 → 住宿 → 景点」逐个添加，每个节点可以录入多套方案</div>') + '</div>';
+
+  // 方案对比区：只列有 2 套以上方案的节点
+  var multi = nodes.filter(function(n){ return nodeSchemes(n).length > 1; });
+  if(multi.length){
+    html += '<div class="sec"><div class="sec-h">方案对比<span class="cnt">' + multi.length + ' 个节点</span></div><div class="card">' +
+      multi.map(function(n){
+        return '<div class="cmp-node"><div class="cmp-h">' + esc(n.type || '节点') + ' · ' + esc(n.title || '未命名') + '</div>' +
+          nodeSchemes(n).map(function(s){
+            var on = nodePick(n) && nodePick(n).id === s.id;
+            return '<button class="cmp-row' + (on ? ' on' : '') + '" data-act="node-set" data-id="' + n.id + '" data-sid="' + s.id + '">' +
+              '<span class="nm">' + esc(s.label || '方案') + '</span>' +
+              '<span class="du">' + (Number(s.mins) > 0 ? fmtDur(s.mins) : '—') + '</span>' +
+              '<span class="mo">' + money(s.cost) + '</span>' +
+              '<span class="pick">' + (on ? '已选' : '选用') + '</span></button>';
+          }).join('') +
+          '</div>';
+      }).join('') + '</div></div>';
   }
   $('view-trips').innerHTML = html;
 }
 function openTripForm(id){
   var tr = id ? findTrip(id) : null;
+  var projSel = '<option value="">（不关联企划）</option>' + state.store.projects.filter(function(p){ return !p.archived; })
+    .map(function(p){ return '<option value="' + p.id + '"' + (tr && tr.projectId === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
   openModal('<h3>' + (tr ? '编辑出行' : '新增出行') + '</h3>' +
     '<form data-form="trip" id="form-trip">' +
     '<input type="hidden" data-field="id" value="' + (tr ? tr.id : '') + '">' +
-    '<label>目的地 *</label><input data-field="dest" placeholder="如：杭州 / 大阪" value="' + esc(tr ? tr.dest : '') + '">' +
+    '<label>目的地 *</label><input data-field="dest" placeholder="如：杭州 / 乌鲁木齐" value="' + esc(tr ? tr.dest : '') + '">' +
+    '<label>归属企划</label><select data-field="projectId">' + projSel + '</select>' +
     '<div class="grid2"><div><label>出发日期</label><input type="date" data-field="start" value="' + esc(tr ? tr.start : '') + '"></div>' +
     '<div><label>返回日期</label><input type="date" data-field="end" value="' + esc(tr ? tr.end : '') + '"></div></div>' +
-    '<div class="grid2"><div><label>交通</label><input data-field="transport" placeholder="高铁 / 飞机 / 自驾" value="' + esc(tr ? tr.transport : '') + '"></div>' +
-    '<div><label>住宿</label><input data-field="lodging" placeholder="酒店 / 民宿 / 待定" value="' + esc(tr ? tr.lodging : '') + '"></div></div>' +
     '<label>备注</label><input data-field="note" value="' + esc(tr ? tr.note : '') + '">' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
     '<button class="btn btn-primary" type="submit" form="form-trip">' + (tr ? '保存' : '创建') + '</button></div>');
 }
-function openTripModal(id){
-  var tr = findTrip(id);
-  if(!tr) return;
-  var pk = tr.packing || [], prog = tripPack(tr);
-  var pct = prog.total ? Math.round(prog.done / prog.total * 100) : 0;
-  var groups = '';
-  PACK_CATS.forEach(function(c){
-    var items = pk.filter(function(x){ return (x.cat || '其他') === c; });
-    if(!items.length) return;
-    groups += '<div style="margin-top:12px"><div class="sec-h" style="margin:0 0 4px">' + c +
-      '<span class="cnt">' + items.filter(function(x){ return x.done; }).length + '/' + items.length + '</span></div>' +
-      items.map(function(x){
-        return '<div class="item-row" style="padding:8px 0"><span class="ckb' + (x.done ? ' done' : '') +
-          '" data-act="pack-toggle" data-id="' + tr.id + '" data-pid="' + x.id + '" role="checkbox" aria-checked="' + !!x.done + '">' + ICONS.check + '</span>' +
-          '<div class="item-title' + (x.done ? ' done' : '') + '" style="flex:1">' + esc(x.name) + '</div>' +
-          '<button class="icon-btn" data-act="pack-del" data-id="' + tr.id + '" data-pid="' + x.id + '">' + ICONS.trash + '</button></div>';
-      }).join('') + '</div>';
-  });
-  openModal('<h3>' + esc(tr.dest) + '</h3>' +
-    '<div class="item-sub" style="margin-bottom:10px">' +
-      (tr.start ? '<span class="chip chip-gray">' + fmtCN(tr.start) + (tr.end && tr.end !== tr.start ? ' ~ ' + fmtCN(tr.end) : '') + '</span>' : '') +
-      '<span class="chip chip-gray">' + tripStatus(tr) + '</span>' +
-      (tr.transport ? '<span class="chip chip-gray">' + esc(tr.transport) + '</span>' : '') +
-      (tr.lodging ? '<span class="chip chip-gray">宿 ' + esc(tr.lodging) + '</span>' : '') + '</div>' +
-    '<div class="row" style="gap:8px"><span style="font-size:12.5px;color:var(--sub);min-width:64px">打包 ' + prog.done + '/' + prog.total + '</span>' +
-    '<div class="pbar" style="flex:1"><i style="width:' + pct + '%"></i></div></div>' +
-    '<form data-form="pack-add" id="form-pack" style="margin-top:12px">' +
-    '<input type="hidden" data-field="tripId" value="' + tr.id + '">' +
-    '<div class="row" style="gap:8px"><input data-field="name" placeholder="要带的东西" style="flex:1;min-width:120px">' +
-    '<select data-field="cat" style="width:100px">' + PACK_CATS.map(function(c){ return '<option>' + c + '</option>'; }).join('') + '</select>' +
-    '<button class="btn btn-primary btn-sm" type="submit" form="form-pack">添加</button></div></form>' +
-    (groups || '<div class="empty">清单为空，先加一件要带的东西</div>') +
-    '<div class="m-ops"><button class="btn" data-act="trip-edit" data-id="' + tr.id + '">编辑行程</button>' +
-    '<button class="btn btn-primary" data-act="overlay-close">完成</button></div>');
+function schemeRowHTML(s){
+  s = s || {};
+  return '<div class="scheme-row" data-sid="' + esc(s.id || '') + '">' +
+    '<input data-sfield="label" placeholder="方案名（如 高铁二等座 / 飞机）" value="' + esc(s.label || '') + '">' +
+    '<div class="row" style="gap:6px"><input data-sfield="mins" type="number" inputmode="numeric" placeholder="分钟" value="' + (s.mins == null ? '' : s.mins) + '" style="flex:1">' +
+    '<input data-sfield="cost" type="number" inputmode="decimal" placeholder="费用 ¥" value="' + (s.cost == null ? '' : s.cost) + '" style="flex:1">' +
+    '<button type="button" class="icon-btn" data-act="scheme-del" title="删除方案">' + ICONS.trash + '</button></div></div>';
+}
+function openNodeForm(tripId, nodeId){
+  var tr = findTrip(tripId), n = null;
+  if(nodeId && tr){ n = (tr.nodes || []).filter(function(x){ return x.id === nodeId; })[0]; }
+  var schemes = n && nodeSchemes(n).length ? nodeSchemes(n) : [{}];
+  openModal('<h3>' + (n ? '编辑节点' : '添加节点') + ' · ' + esc(tr ? tr.dest : '') + '</h3>' +
+    '<form data-form="trip-node" id="form-node">' +
+    '<input type="hidden" data-field="tripId" value="' + tripId + '">' +
+    '<input type="hidden" data-field="id" value="' + (n ? n.id : '') + '">' +
+    '<div class="grid2"><div><label>节点类型</label><select data-field="type">' +
+    NODE_TYPES.map(function(t){ return '<option' + (n && n.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+    '<div><label>日期</label><input type="date" data-field="date" value="' + esc(n ? n.date : '') + '"></div></div>' +
+    '<label>标题 *</label><input data-field="title" placeholder="如：去程 / 西湖边民宿 / 灵隐寺" value="' + esc(n ? n.title : '') + '">' +
+    '<div class="grid2"><div><label>出发地</label><input data-field="from" placeholder="如：上海虹桥" value="' + esc(n ? n.from : '') + '"></div>' +
+    '<div><label>到达地</label><input data-field="to" placeholder="如：杭州东" value="' + esc(n ? n.to : '') + '"></div></div>' +
+    '<div class="grid2"><div><label>时间</label><input data-field="time" placeholder="如：09:20-11:30" value="' + esc(n ? n.time : '') + '"></div>' +
+    '<div><label>备注</label><input data-field="note" value="' + esc(n ? n.note : '') + '"></div></div>' +
+    '<label style="margin-top:12px">候选方案（可录入多套做对比）</label>' +
+    '<div id="scheme-rows">' + schemes.map(schemeRowHTML).join('') + '</div>' +
+    '<button type="button" class="btn btn-sm" data-act="scheme-add" style="width:100%;margin-top:6px">' + ICONS.plus + '再加一套方案</button>' +
+    '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
+    '<button class="btn btn-primary" type="submit" form="form-node">保存</button></div>');
 }
 
 /* ================= 弹层 ================= */
@@ -1539,26 +1717,56 @@ function handleAction(act, el){
       });
       break;
     case 'trip-new': openTripForm(null); break;
-    case 'trip-open': openTripModal(id); break;
     case 'trip-edit': openTripForm(id); break;
+    case 'trip-open': state.tripId = id; state.view = 'trips'; refreshAll(); break;
+    case 'trip-back': state.tripId = null; refreshAll(); break;
     case 'trip-del':
-      confirmBox('删除这个出行？行李清单会一起删除。', function(){
+      confirmBox('删除这个出行？路线节点与方案会一起删除。', function(){
         st.trips = (st.trips || []).filter(function(x){ return x.id !== id; });
+        if(state.tripId === id) state.tripId = null;
         saveStore(); closeModal(); refreshAll(); showToast('已删除');
       });
       break;
-    case 'pack-toggle': {
-      var tk = findTrip(id), pdk = el.getAttribute('data-pid');
-      var pk0 = ((tk && tk.packing) || []).filter(function(x){ return x.id === pdk; })[0];
-      if(pk0){ pk0.done = !pk0.done; saveStore(); renderTrips(); openTripModal(id); }
+    case 'node-new': openNodeForm(state.tripId, null); break;
+    case 'node-edit': openNodeForm(state.tripId, id); break;
+    case 'node-del': {
+      var trD = findTrip(state.tripId);
+      if(trD){
+        confirmBox('删除这个路线节点？', function(){
+          trD.nodes = (trD.nodes || []).filter(function(x){ return x.id !== id; });
+          saveStore(); closeModal(); refreshAll(); showToast('节点已删除');
+        });
+      }
       break;
     }
-    case 'pack-del': {
-      var td0 = findTrip(id), pDd = el.getAttribute('data-pid');
-      if(td0){
-        td0.packing = (td0.packing || []).filter(function(x){ return x.id !== pDd; });
-        saveStore(); renderTrips(); openTripModal(id);
+    case 'node-set': {
+      var trS = findTrip(state.tripId), sid = el.getAttribute('data-sid');
+      var nd = trS && (trS.nodes || []).filter(function(x){ return x.id === id; })[0];
+      if(nd){ nd.pick = sid; saveStore(); refreshAll(); }
+      break;
+    }
+    case 'apply-mode': {
+      var trM = findTrip(id), mode = el.getAttribute('data-mode');
+      if(trM){
+        (trM.nodes || []).forEach(function(n){
+          var best = bestScheme(n, mode);
+          if(best) n.pick = best.id;
+        });
+        saveStore(); refreshAll();
+        showToast(mode === 'cheap' ? '已套用最省钱组合' : '已套用最快组合');
       }
+      break;
+    }
+    case 'scheme-add': {
+      var rows = $('scheme-rows');
+      if(rows){ rows.insertAdjacentHTML('beforeend', schemeRowHTML({})); }
+      break;
+    }
+    case 'scheme-del': {
+      var row = el.closest('.scheme-row');
+      var wrap = $('scheme-rows');
+      if(row && wrap && wrap.querySelectorAll('.scheme-row').length > 1){ row.remove(); }
+      else { showToast('至少保留一套方案'); }
       break;
     }
   }
@@ -1683,24 +1891,52 @@ function handleSubmit(form){
     if(tid0){
       var ex = findTrip(tid0);
       if(ex){
-        ex.dest = tdest; ex.start = fv(form, 'start'); ex.end = fv(form, 'end');
-        ex.transport = fv(form, 'transport'); ex.lodging = fv(form, 'lodging'); ex.note = fv(form, 'note');
+        ex.dest = tdest; ex.projectId = fv(form, 'projectId') || '';
+        ex.start = fv(form, 'start'); ex.end = fv(form, 'end'); ex.note = fv(form, 'note');
       }
     } else {
       st.trips = st.trips || [];
-      st.trips.push({ id: uid(), dest: tdest, start: fv(form, 'start'), end: fv(form, 'end'),
-        transport: fv(form, 'transport'), lodging: fv(form, 'lodging'), note: fv(form, 'note'),
-        packing: [], demo: false, created: todayStr() });
-      showToast('出行已创建，可继续添加行李清单');
+      var newId = uid();
+      st.trips.push({ id: newId, dest: tdest, projectId: fv(form, 'projectId') || '',
+        start: fv(form, 'start'), end: fv(form, 'end'), note: fv(form, 'note'),
+        nodes: [], demo: false, created: todayStr() });
+      state.tripId = newId;
+      showToast('出行已创建，接着添加路线节点');
     }
     saveStore(); closeModal(); refreshAll();
-  } else if(kind === 'pack-add'){
-    var ptid = fv(form, 'tripId'), pname = fv(form, 'name').trim();
-    var ptr = findTrip(ptid);
-    if(!ptr || !pname){ showToast('请填写要带的东西'); return; }
-    ptr.packing = ptr.packing || [];
-    ptr.packing.push({ id: uid(), name: pname, cat: fv(form, 'cat') || '其他', done: false });
-    saveStore(); openTripModal(ptid); refreshAll();
+  } else if(kind === 'trip-node'){
+    var nTripId = fv(form, 'tripId'), nId = fv(form, 'id');
+    var trN = findTrip(nTripId);
+    var nTitle = fv(form, 'title').trim();
+    if(!trN || !nTitle){ showToast('请填写节点标题'); return; }
+    // 读取方案行
+    var rows = form.querySelectorAll('.scheme-row'), schemes = [];
+    Array.prototype.forEach.call(rows, function(r){
+      var lb = (r.querySelector('[data-sfield="label"]').value || '').trim();
+      var mi = r.querySelector('[data-sfield="mins"]').value;
+      var co = r.querySelector('[data-sfield="cost"]').value;
+      if(!lb && !mi && !co) return;   // 整行留空跳过
+      schemes.push({ id: r.getAttribute('data-sid') || uid(), label: lb || '方案',
+        mins: mi === '' ? 0 : Number(mi), cost: co === '' ? 0 : Number(co) });
+    });
+    trN.nodes = trN.nodes || [];
+    if(nId){
+      var cur0 = trN.nodes.filter(function(x){ return x.id === nId; })[0];
+      if(cur0){
+        cur0.type = fv(form, 'type'); cur0.title = nTitle; cur0.date = fv(form, 'date');
+        cur0.time = fv(form, 'time'); cur0.from = fv(form, 'from'); cur0.to = fv(form, 'to');
+        cur0.note = fv(form, 'note'); cur0.schemes = schemes;
+        if(!schemes.filter(function(x){ return x.id === cur0.pick; }).length){
+          cur0.pick = schemes.length ? schemes[0].id : '';
+        }
+      }
+    } else {
+      trN.nodes.push({ id: uid(), type: fv(form, 'type') || '交通', title: nTitle,
+        date: fv(form, 'date'), time: fv(form, 'time'),
+        from: fv(form, 'from'), to: fv(form, 'to'), note: fv(form, 'note'),
+        schemes: schemes, pick: schemes.length ? schemes[0].id : '' });
+    }
+    saveStore(); closeModal(); refreshAll();
   }
 }
 
