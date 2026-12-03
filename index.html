@@ -28,7 +28,6 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .nav-item svg{width:18px;height:18px;flex-shrink:0}
 .nav-item.active{background:var(--acc-soft);color:var(--acc);font-weight:600}
 .nav-item:hover{background:#f2f4f8}
-.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:10px}
 /* ---------- 主区 ---------- */
 .main{flex:1;min-width:0;padding:0 22px 40px}
 .topbar{position:sticky;top:0;z-index:30;background:rgba(245,246,248,.92);backdrop-filter:blur(8px);display:flex;align-items:center;gap:10px;padding:14px 0 10px}
@@ -239,13 +238,6 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
     <button class="nav-item" data-act="nav" data-view="trips" id="nav-trips"></button>
     <button class="nav-item" data-act="nav" data-view="budget" id="nav-budget"></button>
     <button class="nav-item" data-act="nav" data-view="inbox" id="nav-inbox"></button>
-    <div class="side-foot">
-      <button class="nav-item" data-act="export" id="side-export"></button>
-      <button class="nav-item" data-act="import" id="side-import"></button>
-      <button class="nav-item" data-act="clear-demo" id="side-cleardemo"></button>
-      <button class="nav-item" data-act="force-push" id="side-forcepush"></button>
-      <button class="nav-item" data-act="backups" id="side-backups"></button>
-    </div>
   </aside>
   <main class="main">
     <div class="topbar">
@@ -352,6 +344,17 @@ function saveStore(){
   catch(e){ showToast('保存失败：浏览器存储不可用'); }
   scheduleSync();
 }
+function purgeDemo(){
+  // 彻底清掉历史示例数据（demo 标记），只保留用户自己录入的内容
+  var st = state.store, changed = false;
+  ['projects', 'tasks', 'events', 'ideas', 'trips', 'costs'].forEach(function(k){
+    var before = (st[k] || []).length;
+    st[k] = (st[k] || []).filter(function(x){ return !x.demo; });
+    if(st[k].length !== before) changed = true;
+  });
+  if(changed) saveLocal();
+  return changed;
+}
 function ensureDefaultProject(){
   var st = state.store;
   if(!st.projects.some(function(p){ return p.name === '日常事务'; })){
@@ -453,17 +456,6 @@ function seedDemo(){
   ];
   st.meta = {seeded:t};
   state.store = st;
-  ensureDefaultProject();
-  saveStore();
-}
-function clearDemo(){
-  var st = state.store;
-  st.projects = st.projects.filter(function(p){ return !p.demo; });
-  st.tasks = st.tasks.filter(function(x){ return !x.demo; });
-  st.events = st.events.filter(function(x){ return !x.demo; });
-  st.ideas = st.ideas.filter(function(x){ return !x.demo; });
-  st.trips = (st.trips || []).filter(function(x){ return !x.demo; });
-  st.costs = (st.costs || []).filter(function(x){ return !x.demo; });
   ensureDefaultProject();
   saveStore();
 }
@@ -790,8 +782,6 @@ function runSync(first){
       backupLocal();   // 同步成功即留一份本机快照
       SYNC.running = false;
       setSyncStatus('synced');
-      // 不再自动灌示例数据：新账号就是干净的空工作台
-      if(first) checkLocalOnly();
       refreshAll();   // 合并了云端数据后刷新界面（渲染层单向调用，无循环）
       if(totalRecordCount() >= 30 && !state.store.meta.tip30){
         state.store.meta.tip30 = 1; saveLocal();
@@ -824,53 +814,6 @@ function backupLocal(){
     localStorage.setItem(backupKey(), JSON.stringify(arr.slice(0, 6)));
   }catch(e){}
 }
-function restoreBackup(at){
-  var arr = localBackups(), hit = arr.filter(function(x){ return x.at === at; })[0];
-  if(!hit) return false;
-  try{
-    var st = JSON.parse(hit.data);
-    if(!st || !Array.isArray(st.projects)) return false;
-    st.tasks = st.tasks || []; st.events = st.events || []; st.ideas = st.ideas || [];
-    st.trips = st.trips || []; st.costs = st.costs || []; st.meta = st.meta || {};
-    state.store = st;
-    state.tripId = null; state.projectId = null;
-    saveStore(); refreshAll();
-    return true;
-  }catch(e){ return false; }
-}
-function openBackups(){
-  var arr = localBackups();
-  openModal('<h3>本机备份</h3>' +
-    '<p style="font-size:13px;color:var(--sub);margin:6px 0 12px">每次同步成功后自动留一份快照（最多 6 份），存在本机浏览器里，可用于回滚。</p>' +
-    (arr.length ? arr.map(function(x){
-      return '<div class="item-row"><div style="flex:1"><div class="item-title">' +
-        new Date(x.at).toLocaleString('zh-CN') + '</div><div class="item-sub"><span class="chip chip-gray">' +
-        x.n + ' 条记录</span></div></div>' +
-        '<button class="btn btn-sm" data-act="backup-restore" data-at="' + esc(x.at) + '">恢复</button></div>';
-    }).join('') : '<div class="empty">还没有备份，正常使用一会儿后会自动生成</div>') +
-    '<div class="m-ops"><button class="btn btn-primary" data-act="overlay-close">关闭</button></div>');
-}
-function forcePushLocal(){
-  var n = totalRecordCount();
-  if(!n){ showToast('本机没有数据可上传'); return; }
-  confirmBox('把本机 ' + n + ' 条记录全部上传到云端（云端已有的同 ID 记录会被本机版本覆盖，云端其它记录保留）。确认？', function(){
-    SYNC.snap = emptySnap();   // 快照清空 → 本机所有记录都视为「待上传」
-    SYNC.dead = {};
-    closeModal();
-    runSync();
-    showToast('正在以本机数据上传…');
-  });
-}
-function checkLocalOnly(){
-  if(state.store.meta && state.store.meta.noLocalTip) return;
-  if(totalRecordCount() > 0 && !SYNC.lastServerCount){
-    showToast('本机有 ' + totalRecordCount() + ' 条数据，云端为空。若需上传请点侧边栏「以本机为准上传」');
-    state.store.meta = state.store.meta || {};
-    state.store.meta.noLocalTip = 1;
-    saveLocal();
-  }
-}
-
 function showApp(){
   $('app-root').style.display = '';
 }
@@ -992,11 +935,6 @@ function initChrome(){
   $('nav-trips').innerHTML = navHTML(ICONS.trip, '出行');
   $('nav-budget').innerHTML = navHTML(ICONS.budget, '预算');
   $('nav-inbox').innerHTML = navHTML(ICONS.inbox, '灵感');
-  $('side-export').innerHTML = navHTML(ICONS.export, '导出 JSON 备份');
-  $('side-import').innerHTML = navHTML(ICONS.import, '导入恢复');
-  $('side-cleardemo').innerHTML = navHTML(ICONS.demo, '清空示例数据');
-  $('side-forcepush').innerHTML = navHTML(ICONS.export, '以本机为准上传');
-  $('side-backups').innerHTML = navHTML(ICONS.import, '本机备份恢复');
   $('top-export').innerHTML = ICONS.export;
   $('top-import').innerHTML = ICONS.import;
   $('top-add').innerHTML = ICONS.plus + '<span>新增</span>';
@@ -1910,14 +1848,6 @@ function handleAction(act, el){
     case 'export': exportJSON(); break;
     case 'import': $('import-file').click(); break;
     // 免登录版：无退出登录操作
-    case 'clear-demo':
-      confirmBox('将删除所有带「示例」标记的数据（' + st.projects.filter(function(p){return p.demo;}).length + ' 企划 / ' +
-        st.tasks.filter(function(t){return t.demo;}).length + ' 事项 / ' +
-        st.events.filter(function(e){return e.demo;}).length + ' 日程 / ' +
-        st.ideas.filter(function(i){return i.demo;}).length + ' 灵感），你自己的数据不受影响。', function(){
-        clearDemo(); refreshAll(); showToast('示例数据已清空');
-      });
-      break;
     case 'confirm-yes': { var cb = pendingConfirm; closeModal(); if(cb) cb(); break; }
     case 'confirm-no': closeModal(); break;
     case 'overlay-close': closeModal(); break;
@@ -2040,18 +1970,6 @@ function handleAction(act, el){
     case 'trip-edit': openTripForm(id); break;
     case 'trip-open': state.tripId = id; state.view = 'trips'; refreshAll(); break;
     case 'trip-back': state.tripId = null; refreshAll(); break;
-    case 'force-push': forcePushLocal(); break;
-    case 'backups': openBackups(); break;
-    case 'backup-restore': {
-      var at = el.getAttribute('data-at');
-      confirmBox('用这份备份覆盖本机当前数据？（随后会同步到云端）', function(){
-        var okRestore = restoreBackup(at);
-        closeModal();
-        showToast(okRestore ? '已恢复该备份' : '恢复失败');
-        if(okRestore) setTimeout(function(){ forcePushLocal(); }, 300);
-      });
-      break;
-    }
     case 'cost-edit': openCostForm(id); break;
     case 'cost-del':
       confirmBox('删除这条费用记录？', function(){
@@ -2374,6 +2292,7 @@ function startApp(){
   if(!state.store) state.store = blankStore();
   if(!Array.isArray(state.store.trips)) state.store.trips = [];   // 旧数据兜底
   if(!Array.isArray(state.store.costs)) state.store.costs = [];
+  purgeDemo();   // 清掉历史示例数据：找不到真实数据就保持空工作台
   // 旧数据兼容：节点类型「景点」已并入「活动」
   (state.store.trips || []).forEach(function(tr){
     (tr.nodes || []).forEach(function(n){ if(n.type === '景点') n.type = '活动'; });
