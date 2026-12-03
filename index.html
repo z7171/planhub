@@ -98,6 +98,12 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .cal-ev.t-task{background:#eef3fa;color:#3d5e94}
 .cal-ev.t-event{background:#eaf4ef;color:#2e7d54}
 .cal-ev.t-proj{background:#f3eff9;color:#77539e}
+.cal-ev.t-trip{background:#e8f1f5;color:#2f6f86}
+.pbar{height:6px;background:#eef1f6;border-radius:3px;overflow:hidden;min-width:60px}
+.pbar i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .3s}
+.trip-list{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:900px){.trip-list{grid-template-columns:1fr 1fr}}
+.chip-teal{background:#e8f1f5;color:#2f6f86}
 .cal-ev.overdue{background:var(--danger-soft);color:var(--danger)}
 .day-panel .item-row{padding:8px 2px}
 /* ---------- 企划 ---------- */
@@ -169,37 +175,10 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
   #sync-label{font-size:11px}
 }
 @media (min-width:768px){ .cal-cell .dots{display:none} }
-/* ---- 登录页 ---- */
-#auth-screen{position:fixed;inset:0;z-index:100;background:#f5f6f8;display:none;align-items:center;justify-content:center;padding:20px}
-.auth-card{background:#fff;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.08);padding:32px 26px;width:100%;max-width:380px;text-align:left}
-.auth-card h2{margin:10px 0 4px;font-size:22px;color:#2b3446}
-.auth-sub{color:var(--sub);font-size:13px;margin:0 0 18px}
-#auth-form{display:flex;flex-direction:column;gap:10px}
-#auth-form input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #e3e7ee;border-radius:10px;font-size:16px;min-height:44px;background:#fafbfd}
-#auth-form .btn{min-height:46px}
-.auth-msg{color:#c25b3a;font-size:13px;margin-top:10px;min-height:18px;word-break:break-all}
-.auth-note{color:#8a94a6;font-size:12px;margin-top:14px;line-height:1.6}
-#auth-busy{text-align:center;color:var(--sub);padding:24px 0;font-size:14px}
 .sync-chip .dot{width:8px;height:8px;border-radius:50%;background:#8a94a6;display:inline-block}
 </style>
 </head>
 <body>
-<div id="auth-screen">
-  <div class="auth-card">
-    <svg viewBox="0 0 24 24" width="44" height="44" fill="none"><rect x="3" y="4" width="18" height="17" rx="3" fill="#5b7db1"/><rect x="3" y="4" width="18" height="5" rx="2.5" fill="#3d5e94"/><rect x="7" y="12" width="4" height="4" rx="1" fill="#fff"/><rect x="13" y="12" width="4" height="4" rx="1" fill="#dbe7f5"/></svg>
-    <h2>企划工作台</h2>
-    <p class="auth-sub">登录后手机 / 电脑数据自动同步，每个账号数据相互隔离。</p>
-    <div id="auth-busy" style="display:none">正在连接云端…</div>
-    <form id="auth-form">
-      <input id="auth-email" type="email" inputmode="email" placeholder="邮箱" autocomplete="email">
-      <input id="auth-pass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password">
-      <button type="button" class="btn btn-primary" id="auth-login">登录</button>
-      <button type="button" class="btn" id="auth-signup">注册新账号</button>
-    </form>
-    <div id="auth-msg"></div>
-    <p class="auth-note">首次使用点「注册新账号」，任意邮箱即可。数据保存在你自己的云数据库中，导出 JSON 备份功能保留。</p>
-  </div>
-</div>
 <div class="app" id="app-root">
   <aside class="sidebar">
     <div class="logo">
@@ -209,12 +188,12 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
     <button class="nav-item" data-act="nav" data-view="home" id="nav-home"></button>
     <button class="nav-item" data-act="nav" data-view="cal" id="nav-cal"></button>
     <button class="nav-item" data-act="nav" data-view="projects" id="nav-projects"></button>
+    <button class="nav-item" data-act="nav" data-view="trips" id="nav-trips"></button>
     <button class="nav-item" data-act="nav" data-view="inbox" id="nav-inbox"></button>
     <div class="side-foot">
       <button class="nav-item" data-act="export" id="side-export"></button>
       <button class="nav-item" data-act="import" id="side-import"></button>
       <button class="nav-item" data-act="clear-demo" id="side-cleardemo"></button>
-      <button class="nav-item" data-act="logout" id="side-logout"></button>
     </div>
   </aside>
   <main class="main">
@@ -229,6 +208,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
     <section id="view-home" class="view active"></section>
     <section id="view-cal" class="view"></section>
     <section id="view-projects" class="view"></section>
+    <section id="view-trips" class="view"></section>
     <section id="view-inbox" class="view"></section>
   </main>
 </div>
@@ -238,22 +218,24 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 <script>
 'use strict';
 /* ================= 常量与状态 ================= */
-var LS_BASE = 'wb_planhub_store_v1::';          // 每账号独立缓存
-var AUTH_KEY = 'wb_planhub_auth_v1';
+var LS_BASE = 'wb_planhub_store_v1::';          // 本地缓存（个人使用，单一默认账号）
+var DEFAULT_UID = '7f3a9b2c-4d1e-4f6a-8b5c-2e9d0a1c3f47';  // 固定默认账号，免登录自动同步
 var SUPA_URL = 'https://erajqpppmvnszafzqjdj.supabase.co';
 var SUPA_KEY = 'sb_publishable_GLTP1-6AEVaqLOfDjamuFw_dX8Dm8Qa'; // 公开密钥，配合行级安全使用
 function lsKey(){ return LS_BASE + (state.uid || 'anon'); }
 var CATS = ['工作','出行','创作','生活','学习','社交','其他'];
+var PACK_CATS = ['证件','电子','衣物','洗漱','药品','其他'];
 var CAT_COLORS = {'工作':'#5B7DB1','出行':'#3E8E8C','创作':'#8E6BB1','生活':'#D98E4A','学习':'#5FA55A','社交':'#D16A8C','其他':'#8A94A6'};
 var STATUSES = ['构思中','筹备中','执行中','收尾中','已完成','已搁置','已取消'];
 var PRIOS = ['高','中','低'];
 var EXECS = ['未开始','进行中','等待中','已完成','已取消'];
-var VIEW_NAMES = {home:'首页',cal:'日历',projects:'企划',inbox:'灵感收集箱'};
+var VIEW_NAMES = {home:'首页',cal:'日历',projects:'企划',trips:'出行',inbox:'灵感收集箱'};
 var ICONS = {
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   projects:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
+  trip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M9.5 11v5M14.5 11v5"/></svg>',
   export:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   import:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -262,8 +244,7 @@ var ICONS = {
   trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>',
   edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
-  demo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>',
-  logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>'
+  demo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>'
 };
 var state = {
   view:'home', store:null, calY:0, calM:0, selDate:null, projectId:null, uid:'',
@@ -301,14 +282,15 @@ function num(v){ var n = parseFloat(v); return isNaN(n) ? null : n; }
 function money(v){ return v == null ? '' : '¥' + (v % 1 === 0 ? v : v.toFixed(2)); }
 
 /* ================= 数据层 ================= */
-function blankStore(){ return {projects:[], tasks:[], events:[], ideas:[], meta:{}}; }
+function blankStore(){ return {projects:[], tasks:[], events:[], ideas:[], trips:[], meta:{}}; }
 function loadStore(){
   try{
     var raw = localStorage.getItem(lsKey());
     if(!raw) return null;
     var s = JSON.parse(raw);
     if(!s || !Array.isArray(s.projects)) return null;
-    s.tasks = s.tasks || []; s.events = s.events || []; s.ideas = s.ideas || []; s.meta = s.meta || {};
+    s.tasks = s.tasks || []; s.events = s.events || []; s.ideas = s.ideas || [];
+    s.trips = s.trips || []; s.meta = s.meta || {};
     return s;
   }catch(e){ return null; }
 }
@@ -360,6 +342,22 @@ function seedDemo(){
     {id:uid(), title:'', content:'拱形门洞 + 奶油色墙面的客厅参考', link:'', tag:'家庭布置', ideaState:'未整理', refType:'', refId:'', demo:true, created:t},
     {id:uid(), title:'冰岛极光旅行资料', content:'', link:'https://example.com/aurora', tag:'旅行', ideaState:'未整理', refType:'', refId:'', demo:true, created:t}
   ];
+  st.trips = [
+    {id:uid(), dest:'杭州', start:D(5), end:D(7), transport:'高铁', lodging:'西湖边民宿',
+     note:'周末短途，散步 + 拍照', packing:[
+       {id:uid(), name:'身份证', cat:'证件', done:true},
+       {id:uid(), name:'充电宝', cat:'电子', done:true},
+       {id:uid(), name:'相机 + 备用电池', cat:'电子', done:false},
+       {id:uid(), name:'换洗衣物 2 套', cat:'衣物', done:false},
+       {id:uid(), name:'洗漱包', cat:'洗漱', done:false},
+       {id:uid(), name:'常用药', cat:'药品', done:false}
+     ], demo:true, created:t},
+    {id:uid(), dest:'乌鲁木齐', start:D(180), end:D(194), transport:'飞机', lodging:'待定',
+     note:'北疆环线，与「新疆旅行企划」一起筹备', packing:[
+       {id:uid(), name:'防晒霜', cat:'洗漱', done:false},
+       {id:uid(), name:'冲锋衣', cat:'衣物', done:false}
+     ], demo:true, created:t}
+  ];
   st.meta = {seeded:t};
   state.store = st;
   ensureDefaultProject();
@@ -371,6 +369,7 @@ function clearDemo(){
   st.tasks = st.tasks.filter(function(x){ return !x.demo; });
   st.events = st.events.filter(function(x){ return !x.demo; });
   st.ideas = st.ideas.filter(function(x){ return !x.demo; });
+  st.trips = (st.trips || []).filter(function(x){ return !x.demo; });
   ensureDefaultProject();
   saveStore();
 }
@@ -390,7 +389,8 @@ function importJSON(file, cb){
       var s = JSON.parse(fr.result);
       if(!s || !Array.isArray(s.projects)) throw new Error('bad');
       state.store = s;
-      s.tasks = s.tasks || []; s.events = s.events || []; s.ideas = s.ideas || []; s.meta = s.meta || {};
+      s.tasks = s.tasks || []; s.events = s.events || []; s.ideas = s.ideas || [];
+      s.trips = s.trips || []; s.meta = s.meta || {};
       ensureDefaultProject(); saveStore(); refreshAll();
       showToast('导入成功：' + s.projects.length + ' 个企划');
       if(cb) cb(true);
@@ -409,87 +409,33 @@ function projName(pid){ var p = findProject(pid); return p ? p.name : ''; }
 /* ================= 云端同步（Supabase REST，离线优先） ================= */
 /* 架构：本地 localStorage 为主工作副本；每次 saveStore 触发防抖同步；
    同步 = 拉取服务端全量 → 按 updatedAt LWW 合并 → 推送本地差异（含软删除墓碑）。 */
-var TABLES = ['projects','tasks','events','ideas'];
-var REMOTE = {projects:'projects', tasks:'tasks', events:'events', ideas:'inbox'};
-var SYNC = { snap:null, dead:{}, timer:null, retryT:null, running:false, pending:false };
+var TABLES = ['projects','tasks','events','ideas','trips'];
+var REMOTE = {projects:'projects', tasks:'tasks', events:'events', ideas:'inbox', trips:'trips'};
+var SYNC = { snap:null, dead:{}, missing:{}, timer:null, retryT:null, running:false, pending:false };
 
-function authInfo(){
-  try{
-    var s = JSON.parse(localStorage.getItem(AUTH_KEY));
-    return (s && s.access_token && s.refresh_token) ? s : null;
-  }catch(e){ return null; }
-}
-function authSave(s){ try{ localStorage.setItem(AUTH_KEY, JSON.stringify(s)); }catch(e){} }
-function authClear(){ localStorage.removeItem(AUTH_KEY); }
 function nowIso(){ return new Date().toISOString(); }
 function ts(x){ var t = Date.parse(x); return isNaN(t) ? 0 : t; }
-function b64uDecode(s){
-  s = s.replace(/-/g, '+').replace(/_/g, '/');
-  while(s.length % 4) s += '=';
-  var bin = atob(s);
-  try{
-    return decodeURIComponent(Array.prototype.map.call(bin, function(c){
-      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-    }).join(''));
-  }catch(e){ return bin; }
-}
-function tokenExp(tk){
-  try{ return tokenPayload(tk).exp || 0; }catch(e){ return 0; }
-}
-function tokenPayload(tk){ try{ return JSON.parse(b64uDecode(tk.split('.')[1])) || {}; }catch(e){ return {}; } }
 
-function apiRaw(method, path, body, token, prefer){
+function apiRaw(method, path, body, prefer){
   return fetch(SUPA_URL + path, {
     method: method,
     headers: Object.assign(
       { 'apikey': SUPA_KEY, 'Content-Type': 'application/json' },
-      token ? { 'Authorization': 'Bearer ' + token } : {},
       prefer ? { 'Prefer': prefer } : {}
     ),
     body: (body === undefined || body === null) ? undefined : JSON.stringify(body)
   }).then(function(r){
     return r.text().then(function(t){
-      if(r.status === 401 || r.status === 403){
-        var err = new Error('auth ' + r.status);
-        err.status = r.status; err.authFail = true; err.body = t; throw err;
-      }
       if(!r.ok){
-        var err2 = new Error('http ' + r.status);
-        err2.status = r.status; err2.body = t; throw err2;
+        var err = new Error('http ' + r.status);
+        err.status = r.status; err.body = t; throw err;
       }
       return t ? JSON.parse(t) : null;
     });
   });
 }
-function ensureToken(force){
-  var s = authInfo();
-  if(!s){
-    var e0 = new Error('not logged in'); e0.noauth = true; return Promise.reject(e0);
-  }
-  if(!force && tokenExp(s.access_token) - Date.now() / 1000 > 120){
-    return Promise.resolve(s.access_token);
-  }
-  return apiRaw('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
-    .then(function(r){
-      s.access_token = r.access_token; s.refresh_token = r.refresh_token;
-      if(r.user) s.user = r.user;
-      authSave(s);
-      if(s.user && s.user.id) state.uid = s.user.id;
-      return s.access_token;
-    }, function(e){
-      if(e.status === 400 || e.status === 401){ authClear(); e.noauth = true; }
-      throw e;
-    });
-}
 function supa(method, path, body, prefer){
-  return ensureToken().then(function(tk){
-    return apiRaw(method, path, body, tk, prefer).catch(function(e){
-      if(e.authFail) return ensureToken(true).then(function(tk2){
-        return apiRaw(method, path, body, tk2, prefer);
-      });
-      throw e;
-    });
-  });
+  return apiRaw(method, path, body, prefer);
 }
 
 /* ---------- 记录映射：本地 ↔ 服务端 ---------- */
@@ -524,6 +470,13 @@ function toServer(kind, rec){
     date: rec.date || null, end_date: rec.endDate || null,
     time: rec.time || '', project_id: rec.projectId || null,
     note: rec.note || '', deleted: !!rec.deleted, updated_at: upd
+  };
+  if(kind === 'trips') return {
+    id: rec.id, user_id: state.uid, dest: rec.dest || '(未命名出行)',
+    start_date: rec.start || null, end_date: rec.end || null,
+    transport: rec.transport || '', lodging: rec.lodging || '',
+    note: rec.note || '', packing: rec.packing || [],
+    deleted: !!rec.deleted, updated_at: upd
   };
   return {
     id: rec.id, user_id: state.uid, title: rec.title || '',
@@ -563,6 +516,12 @@ function fromServer(kind, r){
     projectId: r.project_id || '', note: r.note || '',
     created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
   };
+  if(kind === 'trips') return {
+    id: r.id, dest: r.dest || '', start: r.start_date || '', end: r.end_date || '',
+    transport: r.transport || '', lodging: r.lodging || '', note: r.note || '',
+    packing: Array.isArray(r.packing) ? r.packing : [],
+    created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
+  };
   var src = Array.isArray(r.source_of) && r.source_of.length ? String(r.source_of[0]).split(':') : [];
   return {
     id: r.id, title: r.title || '', content: r.body || '',
@@ -589,7 +548,7 @@ function setSyncStatus(s){
 }
 
 /* ---------- 同步执行 ---------- */
-function emptySnap(){ return { projects:{}, tasks:{}, events:{}, ideas:{} }; }
+function emptySnap(){ return { projects:{}, tasks:{}, events:{}, ideas:{}, trips:{} }; }
 function jrec(x){ return JSON.stringify(x); }
 function buildSnap(){
   var sn = emptySnap();
@@ -617,9 +576,14 @@ function pullTable(kind){
   function step(){
     return supa('GET', '/rest/v1/' + REMOTE[kind] + '?select=*&limit=' + page + '&offset=' + off)
       .then(function(rows){
+        SYNC.missing[kind] = false;
         out = out.concat(rows || []);
         if(rows && rows.length === page){ off += page; return step(); }
         return out;
+      }, function(e){
+        // 服务端表尚未创建（404）时跳过该表，其余表照常同步
+        if(e && e.status === 404){ SYNC.missing[kind] = true; return []; }
+        throw e;
       });
   }
   return step();
@@ -665,6 +629,7 @@ function doPush(diff){
   var byKind = {};
   diff.forEach(function(d){
     var k = d.kind;
+    if(SYNC.missing[k]) return;   // 该表服务端未创建：跳过推送，数据仍保留在本地
     byKind[k] = byKind[k] || [];
     if(d.tomb){
       byKind[k].push({ id: d.tomb, user_id: state.uid, deleted: true, updated_at: nowIso() });
@@ -683,14 +648,14 @@ function saveLocal(){
   try{ localStorage.setItem(lsKey(), JSON.stringify(state.store)); }catch(e){}
 }
 function scheduleSync(){
-  if(!authInfo()){ setSyncStatus('local'); return; }
+  // 免登录默认账号：始终可同步
   clearTimeout(SYNC.timer);
   setSyncStatus('syncing');
   SYNC.timer = setTimeout(runSync, 1500);
 }
 function runSync(first){
   if(SYNC.running){ SYNC.pending = true; return Promise.resolve(); }   // 执行中：标记待重跑，防丢弃
-  if(!authInfo() || !state.store) return Promise.resolve();
+  if(!state.store) return Promise.resolve();
   SYNC.running = true;
   setSyncStatus('syncing');
   if(!SYNC.snap) SYNC.snap = emptySnap();
@@ -721,71 +686,16 @@ function runSync(first){
     .catch(function(e){
       SYNC.running = false;
       SYNC.pending = false;
-      if(e && e.noauth){ showAuth('登录已过期，请重新登录'); setSyncStatus('local'); return; }
+      // 离线自动重试（无登录态，不存在过期问题）
       setSyncStatus('offline');
       clearTimeout(SYNC.retryT);
       SYNC.retryT = setTimeout(function(){ runSync(); }, 20000);
     });
 }
 
-/* ---------- 登录 / 注册 ---------- */
-function setAuthBusy(msg){
-  $('auth-busy').textContent = msg || '正在连接云端…';
-  $('auth-busy').style.display = '';
-  $('auth-form').style.display = 'none';
-}
-function showAuth(msg){
-  $('auth-screen').style.display = 'flex';
-  $('app-root').style.display = 'none';
-  $('auth-busy').style.display = 'none';
-  $('auth-form').style.display = '';
-  $('auth-msg').textContent = msg || '';
-}
 function showApp(){
-  $('auth-screen').style.display = 'none';
   $('app-root').style.display = '';
 }
-function authErrText(e){
-  var b = '';
-  try{ b = JSON.parse(e.body).msg || e.body; }catch(err){ b = (e && e.body) || e.message || ''; }
-  if(/invalid_credentials/.test(b)) return '邮箱或密码不正确';
-  if(/email_address_invalid/.test(b)) return '邮箱格式不受支持，请换常用邮箱（如 QQ / Gmail）';
-  if(/over_email_send_rate_limit/.test(b)) return '注册邮件发送达到上限，请稍后再试，或直接登录';
-  if(/user_already_registered|Email/i.test(b) && /registered/.test(b)) return '该邮箱已注册，请直接登录';
-  if(/PASSWORD_TOO_SHORT/.test(b)) return '密码至少 6 位';
-  if(/noauth/.test(e.message || '')) return '登录已过期，请重新登录';
-  return '操作失败：' + String(b).slice(0, 120);
-}
-function afterAuth(r){
-  authSave({ access_token: r.access_token, refresh_token: r.refresh_token, user: r.user });
-  startApp();
-}
-function doLogin(){
-  var em = $('auth-email').value.trim(), pw = $('auth-pass').value;
-  if(!em || !pw){ $('auth-msg').textContent = '请填写邮箱和密码'; return; }
-  setAuthBusy('登录中…');
-  apiRaw('POST', '/auth/v1/token?grant_type=password', { email: em, password: pw })
-    .then(function(r){ afterAuth(r); })
-    .catch(function(e){ showAuth(authErrText(e)); });
-}
-function doSignup(){
-  var em = $('auth-email').value.trim(), pw = $('auth-pass').value;
-  if(!em || pw.length < 6){ $('auth-msg').textContent = '请填写邮箱，密码至少 6 位'; return; }
-  setAuthBusy('注册中…');
-  apiRaw('POST', '/auth/v1/signup', { email: em, password: pw })
-    .then(function(r){
-      if(r && r.access_token){ afterAuth(r); }
-      else{ showAuth('注册成功！请到邮箱点击确认链接后，再返回登录。'); }
-    })
-    .catch(function(e){ showAuth(authErrText(e)); });
-}
-function bindAuth(){
-  $('auth-login').addEventListener('click', doLogin);
-  $('auth-signup').addEventListener('click', doSignup);
-  $('auth-email').addEventListener('keydown', function(e){ if(e.key === 'Enter') $('auth-pass').focus(); });
-  $('auth-pass').addEventListener('keydown', function(e){ if(e.key === 'Enter') doLogin(); });
-}
-
 /* ================= 计算层 ================= */
 function isOverdueTask(t){
   return !t.done && t.exec !== '已取消' && t.due && dcmp(t.due, todayStr()) < 0;
@@ -845,9 +755,14 @@ function calendarMap(y, m){
   });
   state.store.projects.forEach(function(p){
     if(p.archived) return;
-    if(p.start && p.end){
-      for(var d = p.start; d && dcmp(d, p.end) <= 0 && dcmp(d, last) <= 0; d = addDays(d, 1)) put(d, {type:'proj', ref:p, date:p.start});
-    } else if(p.start){ put(p.start, {type:'proj', ref:p, date:p.start}); }
+    // 长期企划不平铺到每一天，只显示关键节点：开始日 + 截止日
+    if(p.start){ put(p.start, {type:'proj', ref:p, date:p.start, node:'start'}); }
+    if(p.end && dcmp(p.end, p.start || '') > 0){ put(p.end, {type:'proj', ref:p, date:p.start, node:'end'}); }
+  });
+  (state.store.trips || []).forEach(function(tr){
+    // 出行同样只落开始 / 结束两个节点
+    if(tr.start) put(tr.start, {type:'trip', ref:tr, date:tr.start, node:'start'});
+    if(tr.end && dcmp(tr.end, tr.start || '') > 0) put(tr.end, {type:'trip', ref:tr, date:tr.start, node:'end'});
   });
   return map;
 }
@@ -861,7 +776,13 @@ function dayItems(dateStr){
   });
   state.store.projects.forEach(function(p){
     if(p.archived) return;
-    if(p.start && dcmp(dateStr, p.start) >= 0 && dcmp(dateStr, (p.end || p.start)) <= 0) out.push({type:'proj', ref:p});
+    // 与日历格一致：只在开始日 / 截止日显示企划节点
+    if(p.start === dateStr){ out.push({type:'proj', ref:p, node:'start'}); }
+    if(p.end && p.end === dateStr && dcmp(p.end, p.start || '') > 0){ out.push({type:'proj', ref:p, node:'end'}); }
+  });
+  (state.store.trips || []).forEach(function(tr){
+    if(tr.start === dateStr){ out.push({type:'trip', ref:tr, node:'start'}); }
+    if(tr.end && tr.end === dateStr && dcmp(tr.end, tr.start || '') > 0){ out.push({type:'trip', ref:tr, node:'end'}); }
   });
   out.sort(function(a,b){
     if(a.type !== b.type) return a.type === 'event' ? -1 : 1;
@@ -884,7 +805,8 @@ function allLinked(pid){
   return out;
 }
 function totalRecordCount(){
-  return state.store.projects.length + state.store.tasks.length + state.store.events.length + state.store.ideas.length;
+  return state.store.projects.length + state.store.tasks.length + state.store.events.length +
+    state.store.ideas.length + (state.store.trips || []).length;
 }
 /* ================= 渲染层 ================= */
 function navHTML(icon, label){ return icon + '<span>' + label + '</span>'; }
@@ -892,11 +814,11 @@ function initChrome(){
   $('nav-home').innerHTML = navHTML(ICONS.home, '首页');
   $('nav-cal').innerHTML = navHTML(ICONS.cal, '日历');
   $('nav-projects').innerHTML = navHTML(ICONS.projects, '企划');
+  $('nav-trips').innerHTML = navHTML(ICONS.trip, '出行');
   $('nav-inbox').innerHTML = navHTML(ICONS.inbox, '灵感');
   $('side-export').innerHTML = navHTML(ICONS.export, '导出 JSON 备份');
   $('side-import').innerHTML = navHTML(ICONS.import, '导入恢复');
   $('side-cleardemo').innerHTML = navHTML(ICONS.demo, '清空示例数据');
-  $('side-logout').innerHTML = navHTML(ICONS.logout, '退出登录');
   $('top-export').innerHTML = ICONS.export;
   $('top-import').innerHTML = ICONS.import;
   $('top-add').innerHTML = ICONS.plus + '<span>新增</span>';
@@ -906,6 +828,7 @@ function initChrome(){
     '<button data-act="nav" data-view="cal" data-tab="cal">' + ICONS.cal + '<span>日历</span></button>' +
     '<button class="fab" data-act="quick-add" aria-label="快速新增"><i>' + ICONS.plus + '</i></button>' +
     '<button data-act="nav" data-view="projects" data-tab="projects">' + ICONS.projects + '<span>企划</span></button>' +
+    '<button data-act="nav" data-view="trips" data-tab="trips">' + ICONS.trip + '<span>出行</span></button>' +
     '<button data-act="nav" data-view="inbox" data-tab="inbox">' + ICONS.inbox + '<span>灵感</span></button>';
 }
 function switchView(v){
@@ -917,7 +840,7 @@ function switchView(v){
   refreshAll();
 }
 function refreshAll(){
-  ['home','cal','projects','inbox'].forEach(function(v){
+  ['home','cal','projects','trips','inbox'].forEach(function(v){
     var sec = $('view-' + v);
     var on = v === state.view;
     sec.classList.toggle('active', on);
@@ -925,6 +848,7 @@ function refreshAll(){
       if(v === 'home') renderHome();
       else if(v === 'cal') renderCal();
       else if(v === 'projects') renderProjects();
+      else if(v === 'trips') renderTrips();
       else renderInbox();
     }
   });
@@ -1054,7 +978,7 @@ function renderCal(){
     items.forEach(function(it){
       var od = it.type === 'task' && isOverdueTask(it.ref);
       var dn = it.type === 'task' && it.ref.done;
-      var label = esc(it.type === 'task' ? it.ref.title : (it.type === 'event' ? it.ref.title : it.ref.name));
+      var label = esc(it.type === 'task' ? it.ref.title : (it.type === 'event' ? it.ref.title : (it.type === 'trip' ? it.ref.dest : it.ref.name)));
       html += '<div class="cal-ev t-' + it.type + (od ? ' overdue' : '') + (dn ? ' done' : '') + '">' + label + '</div>';
     });
     html += '</div>';
@@ -1076,8 +1000,13 @@ function renderDayPanel(){
   html += items.length ? items.map(function(it){
     if(it.type === 'task') return taskRow(it.ref, {showProj:true, ops:false});
     if(it.type === 'event') return eventRow(it.ref);
+    if(it.type === 'trip'){
+      var trp = it.ref;
+      return '<div class="item-row" style="cursor:pointer" data-act="trip-open" data-id="' + trp.id + '"><span class="chip chip-teal">' +
+        (it.node === 'end' ? '出行结束' : '出行开始') + '</span><div class="item-title" style="flex:1">' + esc(trp.dest) + '</div></div>';
+    }
     var p = it.ref;
-    return '<div class="item-row" style="cursor:pointer" data-act="open-project" data-id="' + p.id + '"><span class="chip"><i class="chip-dot" style="background:' + (CAT_COLORS[p.category] || '#999') + '"></i>企划</span><div class="item-title" style="flex:1">' + esc(p.name) + '</div></div>';
+    return '<div class="item-row" style="cursor:pointer" data-act="open-project" data-id="' + p.id + '"><span class="chip"><i class="chip-dot" style="background:' + (CAT_COLORS[p.category] || '#999') + '"></i>' + (it.node === 'end' ? '企划截止' : '企划开始') + '</span><div class="item-title" style="flex:1">' + esc(p.name) + '</div></div>';
   }).join('') : '<div class="empty">这一天没有事项<br>点击「日程」可直接新增</div>';
   el.innerHTML = html;
 }
@@ -1232,6 +1161,130 @@ function renderInbox(){
   $('view-inbox').innerHTML = html;
 }
 
+/* ---------- 出行 ---------- */
+function findTrip(id){ return (state.store.trips || []).filter(function(x){ return x.id === id; })[0]; }
+function tripStatus(tr){
+  var t = todayStr();
+  if(!tr.start) return '待定';
+  if(tr.end && dcmp(t, tr.end) > 0) return '已结束';
+  if(dcmp(t, tr.start) >= 0) return '进行中';
+  return '即将出发';
+}
+function tripLen(tr){
+  if(!tr.start) return 0;
+  var e = tr.end || tr.start;
+  return Math.max(1, Math.round((parseD(e) - parseD(tr.start)) / 86400000) + 1);
+}
+function tripCd(tr){
+  var st = tripStatus(tr), t = todayStr();
+  if(st === '进行中'){
+    var day = Math.round((parseD(t) - parseD(tr.start)) / 86400000) + 1;
+    return '第 ' + day + ' 天';
+  }
+  if(st === '已结束') return '已结束';
+  if(st === '待定') return '日期待定';
+  var n = Math.round((parseD(tr.start) - parseD(t)) / 86400000);
+  return n <= 0 ? '今天出发' : '还有 ' + n + ' 天';
+}
+function tripPack(tr){
+  var pk = tr.packing || [];
+  return { done: pk.filter(function(x){ return x.done; }).length, total: pk.length };
+}
+function tripCardHTML(tr){
+  var st = tripStatus(tr), pk = tripPack(tr);
+  var pct = pk.total ? Math.round(pk.done / pk.total * 100) : 0;
+  var stCls = st === '进行中' ? 'chip-green' : (st === '已结束' ? 'chip-gray' : 'chip-blue');
+  var sub = [];
+  if(tr.start) sub.push('<span class="chip chip-gray">' + fmtCN(tr.start) + (tr.end && tr.end !== tr.start ? ' ~ ' + fmtCN(tr.end) : '') + ' · ' + tripLen(tr) + ' 天</span>');
+  if(tr.transport) sub.push('<span class="chip chip-gray">' + esc(tr.transport) + '</span>');
+  if(tr.lodging) sub.push('<span class="chip chip-gray">宿 ' + esc(tr.lodging) + '</span>');
+  if(tr.demo) sub.push('<span class="chip chip-orange">示例</span>');
+  return '<div class="card trip-card">' +
+    '<div class="row" style="gap:8px;flex-wrap:nowrap;align-items:center">' +
+    '<b style="font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(tr.dest || '未命名出行') + '</b>' +
+    '<span style="flex:1"></span>' +
+    '<button class="icon-btn" data-act="trip-edit" data-id="' + tr.id + '" title="编辑">' + ICONS.edit + '</button>' +
+    '<button class="icon-btn" data-act="trip-del" data-id="' + tr.id + '" title="删除">' + ICONS.trash + '</button></div>' +
+    '<div class="item-sub" style="margin-top:6px">' +
+    '<span class="chip ' + stCls + '">' + st + '</span>' +
+    '<span class="chip chip-gray">' + tripCd(tr) + '</span>' + sub.join('') + '</div>' +
+    (tr.note ? '<div style="font-size:13px;color:var(--sub);margin-top:8px">' + esc(tr.note) + '</div>' : '') +
+    '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span style="font-size:12.5px;color:var(--sub);min-width:64px">打包 ' + pk.done + '/' + pk.total + '</span>' +
+    '<div class="pbar" style="flex:1"><i style="width:' + pct + '%"></i></div>' +
+    '<button class="btn btn-sm" data-act="trip-open" data-id="' + tr.id + '">打包清单</button></div></div>';
+}
+function renderTrips(){
+  var trips = (state.store.trips || []).slice().sort(function(a, b){
+    return String(a.start || 'z').localeCompare(String(b.start || 'z'));
+  });
+  var ing = [], up = [], past = [];
+  trips.forEach(function(tr){
+    var s = tripStatus(tr);
+    if(s === '进行中') ing.push(tr); else if(s === '已结束') past.push(tr); else up.push(tr);
+  });
+  var html = '<div class="proj-toolbar"><button class="btn btn-primary" data-act="trip-new">' + ICONS.plus + '新增出行</button>' +
+    '<span style="font-size:13px;color:var(--sub)">行李打包清单 · 起止节点自动上日历</span></div>';
+  function sec(title, arr){
+    if(!arr.length) return '';
+    return '<div class="sec"><div class="sec-h">' + title + '<span class="cnt">' + arr.length + '</span></div>' +
+      '<div class="trip-list">' + arr.map(tripCardHTML).join('') + '</div></div>';
+  }
+  html += sec('进行中', ing) + sec('即将出发', up) + sec('已结束', past);
+  if(!trips.length){
+    html += '<div class="empty">还没有出行计划<br>点「新增出行」记录行程，行李清单会自动按分类整理</div>';
+  }
+  $('view-trips').innerHTML = html;
+}
+function openTripForm(id){
+  var tr = id ? findTrip(id) : null;
+  openModal('<h3>' + (tr ? '编辑出行' : '新增出行') + '</h3>' +
+    '<form data-form="trip" id="form-trip">' +
+    '<input type="hidden" data-field="id" value="' + (tr ? tr.id : '') + '">' +
+    '<label>目的地 *</label><input data-field="dest" placeholder="如：杭州 / 大阪" value="' + esc(tr ? tr.dest : '') + '">' +
+    '<div class="grid2"><div><label>出发日期</label><input type="date" data-field="start" value="' + esc(tr ? tr.start : '') + '"></div>' +
+    '<div><label>返回日期</label><input type="date" data-field="end" value="' + esc(tr ? tr.end : '') + '"></div></div>' +
+    '<div class="grid2"><div><label>交通</label><input data-field="transport" placeholder="高铁 / 飞机 / 自驾" value="' + esc(tr ? tr.transport : '') + '"></div>' +
+    '<div><label>住宿</label><input data-field="lodging" placeholder="酒店 / 民宿 / 待定" value="' + esc(tr ? tr.lodging : '') + '"></div></div>' +
+    '<label>备注</label><input data-field="note" value="' + esc(tr ? tr.note : '') + '">' +
+    '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
+    '<button class="btn btn-primary" type="submit" form="form-trip">' + (tr ? '保存' : '创建') + '</button></div>');
+}
+function openTripModal(id){
+  var tr = findTrip(id);
+  if(!tr) return;
+  var pk = tr.packing || [], prog = tripPack(tr);
+  var pct = prog.total ? Math.round(prog.done / prog.total * 100) : 0;
+  var groups = '';
+  PACK_CATS.forEach(function(c){
+    var items = pk.filter(function(x){ return (x.cat || '其他') === c; });
+    if(!items.length) return;
+    groups += '<div style="margin-top:12px"><div class="sec-h" style="margin:0 0 4px">' + c +
+      '<span class="cnt">' + items.filter(function(x){ return x.done; }).length + '/' + items.length + '</span></div>' +
+      items.map(function(x){
+        return '<div class="item-row" style="padding:8px 0"><span class="ckb' + (x.done ? ' done' : '') +
+          '" data-act="pack-toggle" data-id="' + tr.id + '" data-pid="' + x.id + '" role="checkbox" aria-checked="' + !!x.done + '">' + ICONS.check + '</span>' +
+          '<div class="item-title' + (x.done ? ' done' : '') + '" style="flex:1">' + esc(x.name) + '</div>' +
+          '<button class="icon-btn" data-act="pack-del" data-id="' + tr.id + '" data-pid="' + x.id + '">' + ICONS.trash + '</button></div>';
+      }).join('') + '</div>';
+  });
+  openModal('<h3>' + esc(tr.dest) + '</h3>' +
+    '<div class="item-sub" style="margin-bottom:10px">' +
+      (tr.start ? '<span class="chip chip-gray">' + fmtCN(tr.start) + (tr.end && tr.end !== tr.start ? ' ~ ' + fmtCN(tr.end) : '') + '</span>' : '') +
+      '<span class="chip chip-gray">' + tripStatus(tr) + '</span>' +
+      (tr.transport ? '<span class="chip chip-gray">' + esc(tr.transport) + '</span>' : '') +
+      (tr.lodging ? '<span class="chip chip-gray">宿 ' + esc(tr.lodging) + '</span>' : '') + '</div>' +
+    '<div class="row" style="gap:8px"><span style="font-size:12.5px;color:var(--sub);min-width:64px">打包 ' + prog.done + '/' + prog.total + '</span>' +
+    '<div class="pbar" style="flex:1"><i style="width:' + pct + '%"></i></div></div>' +
+    '<form data-form="pack-add" id="form-pack" style="margin-top:12px">' +
+    '<input type="hidden" data-field="tripId" value="' + tr.id + '">' +
+    '<div class="row" style="gap:8px"><input data-field="name" placeholder="要带的东西" style="flex:1;min-width:120px">' +
+    '<select data-field="cat" style="width:100px">' + PACK_CATS.map(function(c){ return '<option>' + c + '</option>'; }).join('') + '</select>' +
+    '<button class="btn btn-primary btn-sm" type="submit" form="form-pack">添加</button></div></form>' +
+    (groups || '<div class="empty">清单为空，先加一件要带的东西</div>') +
+    '<div class="m-ops"><button class="btn" data-act="trip-edit" data-id="' + tr.id + '">编辑行程</button>' +
+    '<button class="btn btn-primary" data-act="overlay-close">完成</button></div>');
+}
+
 /* ================= 弹层 ================= */
 function closeModal(){ $('modal-root').innerHTML = ''; pendingConfirm = null; }
 function openModal(inner){ $('modal-root').innerHTML = '<div class="overlay"><div class="modal">' + inner + '</div></div>'; }
@@ -1359,11 +1412,7 @@ function handleAction(act, el){
     case 'qa-tab': openQuickAdd(el.getAttribute('data-tab')); break;
     case 'export': exportJSON(); break;
     case 'import': $('import-file').click(); break;
-    case 'logout':
-      confirmBox('退出登录后，本机数据保留在浏览器中；重新登录同一账号即可继续同步。确认退出？', function(){
-        authClear(); location.reload();
-      });
-      break;
+    // 免登录版：无退出登录操作
     case 'clear-demo':
       confirmBox('将删除所有带「示例」标记的数据（' + st.projects.filter(function(p){return p.demo;}).length + ' 企划 / ' +
         st.tasks.filter(function(t){return t.demo;}).length + ' 事项 / ' +
@@ -1489,6 +1538,29 @@ function handleAction(act, el){
         st.ideas = st.ideas.filter(function(x){ return x.id !== id; }); saveStore(); refreshAll(); showToast('已删除');
       });
       break;
+    case 'trip-new': openTripForm(null); break;
+    case 'trip-open': openTripModal(id); break;
+    case 'trip-edit': openTripForm(id); break;
+    case 'trip-del':
+      confirmBox('删除这个出行？行李清单会一起删除。', function(){
+        st.trips = (st.trips || []).filter(function(x){ return x.id !== id; });
+        saveStore(); closeModal(); refreshAll(); showToast('已删除');
+      });
+      break;
+    case 'pack-toggle': {
+      var tk = findTrip(id), pdk = el.getAttribute('data-pid');
+      var pk0 = ((tk && tk.packing) || []).filter(function(x){ return x.id === pdk; })[0];
+      if(pk0){ pk0.done = !pk0.done; saveStore(); renderTrips(); openTripModal(id); }
+      break;
+    }
+    case 'pack-del': {
+      var td0 = findTrip(id), pDd = el.getAttribute('data-pid');
+      if(td0){
+        td0.packing = (td0.packing || []).filter(function(x){ return x.id !== pDd; });
+        saveStore(); renderTrips(); openTripModal(id);
+      }
+      break;
+    }
   }
 }
 
@@ -1604,6 +1676,31 @@ function handleSubmit(form){
     saveStore();
     if(kind === 'idea'){ form.reset(); showToast('已存入灵感箱'); refreshAll(); }
     else { closeModal(); refreshAll(); }
+  } else if(kind === 'trip'){
+    var tdest = fv(form, 'dest').trim();
+    if(!tdest){ showToast('请填写目的地'); return; }
+    var tid0 = fv(form, 'id');
+    if(tid0){
+      var ex = findTrip(tid0);
+      if(ex){
+        ex.dest = tdest; ex.start = fv(form, 'start'); ex.end = fv(form, 'end');
+        ex.transport = fv(form, 'transport'); ex.lodging = fv(form, 'lodging'); ex.note = fv(form, 'note');
+      }
+    } else {
+      st.trips = st.trips || [];
+      st.trips.push({ id: uid(), dest: tdest, start: fv(form, 'start'), end: fv(form, 'end'),
+        transport: fv(form, 'transport'), lodging: fv(form, 'lodging'), note: fv(form, 'note'),
+        packing: [], demo: false, created: todayStr() });
+      showToast('出行已创建，可继续添加行李清单');
+    }
+    saveStore(); closeModal(); refreshAll();
+  } else if(kind === 'pack-add'){
+    var ptid = fv(form, 'tripId'), pname = fv(form, 'name').trim();
+    var ptr = findTrip(ptid);
+    if(!ptr || !pname){ showToast('请填写要带的东西'); return; }
+    ptr.packing = ptr.packing || [];
+    ptr.packing.push({ id: uid(), name: pname, cat: fv(form, 'cat') || '其他', done: false });
+    saveStore(); openTripModal(ptid); refreshAll();
   }
 }
 
@@ -1659,22 +1756,15 @@ function bindEvents(){
   });
 }
 function init(){
-  bindAuth();
-  bindEvents();          // 事件绑定提前，登录页之外的按钮在 startApp 内填充
-  if(!authInfo()){ showAuth(''); return; }
-  var au = authInfo();
-  state.uid = au.user && au.user.id ? au.user.id : '';
-  setAuthBusy('正在连接云端…');
-  ensureToken()
-    .then(function(){ startApp(); })
-    .catch(function(){ showAuth('连接失败，请检查网络后刷新重试'); });
+  bindEvents();          // 事件绑定（免登录版直接进入工作台）
+  startApp();
 }
 function startApp(){
-  var au = authInfo();
-  state.uid = au.user && au.user.id ? au.user.id : '';
+  state.uid = DEFAULT_UID;   // 固定默认账号，无需登录
   SYNC.snap = null; SYNC.dead = {};
   state.store = loadStore();
-  if(!state.store) state.store = blankStore();   // 新账号首次登录，等 runSync 拉取云端数据
+  if(!state.store) state.store = blankStore();
+  if(!Array.isArray(state.store.trips)) state.store.trips = [];   // 旧数据兜底   // 新账号首次登录，等 runSync 拉取云端数据
   ensureDefaultProject();
   initChrome();
   refreshAll();
