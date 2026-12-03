@@ -1145,6 +1145,22 @@ function renderProjectDetail(){
     (ms.length ? '<ul class="tl">' + ms.map(function(t){
       return '<li><div class="item-title">' + esc(t.title) + '　<span class="t-date">' + fmtCN(t.due) + (isOverdueTask(t) ? ' · 逾期' : '') + '</span></div></li>';
     }).join('') + '</ul>' : '<div class="empty">暂无关键节点，在清单事项里勾选「关键节点」即可出现在这里</div>') + '</div></div>';
+  var tripList = (state.store.trips || []).filter(function(tr){ return tr.projectId === p.id; });
+  html += '<div class="sec"><div class="sec-h">出行规划<span class="cnt">' + tripList.length + '</span>' +
+    '<button class="btn btn-sm" style="margin-left:auto" data-act="trip-new-for" data-id="' + p.id + '">' + ICONS.plus + '新建出行</button></div>' +
+    (tripList.length ? '<div class="card">' + tripList.map(function(tr){
+      var tt = tripTotals(tr, 'chosen');
+      var range = tr.start ? (fmtCN(tr.start) + (tr.end && tr.end !== tr.start ? ' ~ ' + fmtCN(tr.end) : '')) : '未定日期';
+      var schemes = 0;
+      (tr.nodes || []).forEach(function(n){ schemes += (n.schemes || []).length; });
+      return '<div class="item-row" style="cursor:pointer" data-act="trip-open" data-id="' + tr.id + '">' +
+        '<span class="chip chip-teal">' + esc(tr.dest || '出行') + '</span>' +
+        '<div class="item-title" style="flex:1;min-width:0">' + range +
+        '　<span class="chip chip-gray">' + (tr.nodes || []).length + ' 节点</span>' +
+        (schemes > (tr.nodes || []).length ? '<span class="chip chip-orange">' + schemes + ' 套方案</span>' : '') +
+        (tt.nodes ? '<span class="chip chip-gray">' + money(tt.cost) + ' · ' + fmtDur(tt.mins) + '</span>' : '') +
+        '</div></div>';
+    }).join('') + '</div>' : '<div class="empty">还没有出行规划，点右上角「新建出行」从企划出发排路线</div>') + '</div>';
   if(p.goals && p.goals.length || p.longterm){
     html += '<div class="sec"><div class="sec-h">目标' + (p.longterm ? '<span class="chip chip-orange">长期计划</span>' : '') +
       '<button class="more" data-act="goal-add">+ 新增目标</button></div><div class="card">' +
@@ -1429,10 +1445,11 @@ function renderTripDetail(){
   }
   $('view-trips').innerHTML = html;
 }
-function openTripForm(id){
+function openTripForm(id, presetProj){
   var tr = id ? findTrip(id) : null;
+  var selProj = tr ? tr.projectId : (presetProj || '');
   var projSel = '<option value="">（不关联企划）</option>' + state.store.projects.filter(function(p){ return !p.archived; })
-    .map(function(p){ return '<option value="' + p.id + '"' + (tr && tr.projectId === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
+    .map(function(p){ return '<option value="' + p.id + '"' + (selProj === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
   openModal('<h3>' + (tr ? '编辑出行' : '新增出行') + '</h3>' +
     '<form data-form="trip" id="form-trip">' +
     '<input type="hidden" data-field="id" value="' + (tr ? tr.id : '') + '">' +
@@ -1729,6 +1746,7 @@ function handleAction(act, el){
       });
       break;
     case 'trip-new': openTripForm(null); break;
+    case 'trip-new-for': openTripForm(null, id); break;
     case 'trip-edit': openTripForm(id); break;
     case 'trip-open': state.tripId = id; state.view = 'trips'; refreshAll(); break;
     case 'trip-back': state.tripId = null; refreshAll(); break;
@@ -1913,6 +1931,7 @@ function handleSubmit(form){
         start: fv(form, 'start'), end: fv(form, 'end'), note: fv(form, 'note'),
         nodes: [], demo: false, created: todayStr() });
       state.tripId = newId;
+      state.view = 'trips';
       showToast('出行已创建，接着添加路线节点');
     }
     saveStore(); closeModal(); refreshAll();
