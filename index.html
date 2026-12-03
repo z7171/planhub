@@ -135,6 +135,22 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .cmp-row .pick{font-size:11.5px;color:var(--acc);min-width:30px;text-align:right}
 .scheme-row{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px;display:flex;flex-direction:column;gap:6px}
 .scheme-row input{font-size:16px;min-height:40px}
+.bstat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.bstat span{font-size:12px;color:var(--sub)}
+.bstat b{font-size:19px}
+.bstat em{font-style:normal;font-size:11.5px;color:var(--sub)}
+.brow{padding:10px 0;border-top:1px dashed var(--line)}
+.brow:first-child{border-top:0;padding-top:0}
+.brow-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.brow-h b{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow-h span{font-size:14px;font-weight:700;white-space:nowrap}
+.brow-sub{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;color:var(--sub)}
+.cost-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.cost-form input,.cost-form select{font-size:16px;min-height:42px;min-width:110px}
+.cost-form .btn{min-height:42px;white-space:nowrap}
+.cost-form input[type="date"]{min-width:150px}
+@media(max-width:768px){#view-budget .grid4{grid-template-columns:1fr 1fr}.bstat{padding:10px 12px}.bstat b{font-size:17px}}
+@media(max-width:520px){.cost-form input,.cost-form select{flex:1 1 45%!important;min-width:0}.cost-form input[type="date"]{flex:1 1 100%!important;min-width:0}.cost-form .btn{flex:1 1 100%}}
 @media(max-width:520px){.cmp-cards{grid-template-columns:repeat(3,1fr);gap:6px}.cmp-card{padding:8px}.cmp-card span{font-size:10.5px}.cmp-card b{font-size:14px}.cmp-card em{font-size:10.5px}.cmp-card .btn{min-height:30px;font-size:11.5px;padding:0}.cmp-row{flex-wrap:wrap}.cmp-row .du,.cmp-row .mo{min-width:auto}}
 .cal-ev.overdue{background:var(--danger-soft);color:var(--danger)}
 .day-panel .item-row{padding:8px 2px}
@@ -221,6 +237,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
     <button class="nav-item" data-act="nav" data-view="cal" id="nav-cal"></button>
     <button class="nav-item" data-act="nav" data-view="projects" id="nav-projects"></button>
     <button class="nav-item" data-act="nav" data-view="trips" id="nav-trips"></button>
+    <button class="nav-item" data-act="nav" data-view="budget" id="nav-budget"></button>
     <button class="nav-item" data-act="nav" data-view="inbox" id="nav-inbox"></button>
     <div class="side-foot">
       <button class="nav-item" data-act="export" id="side-export"></button>
@@ -241,6 +258,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
     <section id="view-cal" class="view"></section>
     <section id="view-projects" class="view"></section>
     <section id="view-trips" class="view"></section>
+    <section id="view-budget" class="view"></section>
     <section id="view-inbox" class="view"></section>
   </main>
 </div>
@@ -261,13 +279,14 @@ var CAT_COLORS = {'工作':'#5B7DB1','出行':'#3E8E8C','创作':'#8E6BB1','生�
 var STATUSES = ['构思中','筹备中','执行中','收尾中','已完成','已搁置','已取消'];
 var PRIOS = ['高','中','低'];
 var EXECS = ['未开始','进行中','等待中','已完成','已取消'];
-var VIEW_NAMES = {home:'首页',cal:'日历',projects:'企划',trips:'出行',inbox:'灵感收集箱'};
+var VIEW_NAMES = {home:'首页',cal:'日历',projects:'企划',trips:'出行',budget:'预算',inbox:'灵感收集箱'};
 var ICONS = {
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   projects:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   trip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M9.5 11v5M14.5 11v5"/></svg>',
+  budget:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2" fill="currentColor"/></svg>',
   export:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   import:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -314,7 +333,7 @@ function num(v){ var n = parseFloat(v); return isNaN(n) ? null : n; }
 function money(v){ return v == null ? '' : '¥' + (v % 1 === 0 ? v : v.toFixed(2)); }
 
 /* ================= 数据层 ================= */
-function blankStore(){ return {projects:[], tasks:[], events:[], ideas:[], trips:[], meta:{}}; }
+function blankStore(){ return {projects:[], tasks:[], events:[], ideas:[], trips:[], costs:[], meta:{}}; }
 function loadStore(){
   try{
     var raw = localStorage.getItem(lsKey());
@@ -322,7 +341,7 @@ function loadStore(){
     var s = JSON.parse(raw);
     if(!s || !Array.isArray(s.projects)) return null;
     s.tasks = s.tasks || []; s.events = s.events || []; s.ideas = s.ideas || [];
-    s.trips = s.trips || []; s.meta = s.meta || {};
+    s.trips = s.trips || []; s.costs = s.costs || []; s.meta = s.meta || {};
     return s;
   }catch(e){ return null; }
 }
@@ -389,24 +408,46 @@ function seedDemo(){
     {id:uid(), title:'', content:'拱形门洞 + 奶油色墙面的客厅参考', link:'', tag:'家庭布置', ideaState:'未整理', refType:'', refId:'', demo:true, created:t},
     {id:uid(), title:'冰岛极光旅行资料', content:'', link:'https://example.com/aurora', tag:'旅行', ideaState:'未整理', refType:'', refId:'', demo:true, created:t}
   ];
-  function node(type, title, date, time, from, to, schemes){
-    var ns = schemes.map(function(x){ return {id:uid(), label:x[0], mins:x[1], cost:x[2]}; });
-    return {id:uid(), type:type, title:title, date:date, time:time, from:from || '', to:to || '',
-      note:'', schemes:ns, pick:ns[0].id};
+  function sc(label, a, b, cost){ return {id:uid(), label:label, t1:a || '', t2:b || '', cost:cost}; }
+  function trNode(type, date, cfg){
+    var schemes = cfg.schemes.map(function(x){ return x; });
+    return {id:uid(), type:type, title:cfg.title || '', date:date,
+      from:cfg.from || '', to:cfg.to || '', note:cfg.note || '',
+      schemes:schemes, pick:schemes[0].id};
   }
   st.trips = [
     {id:uid(), dest:'杭州', projectId:p5.id, start:D(5), end:D(7), note:'周末短途，散步 + 拍照', nodes:[
-      node('交通', '去程', D(5), '09:20-11:30', '上海虹桥', '杭州东',
-        [['高铁二等座', 130, 220], ['飞机 + 机场快线', 165, 480], ['自驾', 150, 180]]),
-      node('住宿', '西湖边民宿', D(5), '', '', '', [['湖景大床房 ×2 晚', 0, 760], ['连锁酒店 ×2 晚', 0, 520]]),
-      node('景点', '灵隐寺 + 飞来峰', D(6), '09:00-12:00', '', '', [['门票 + 索道', 180, 100], ['只逛飞来峰', 120, 45]]),
-      node('交通', '返程', D(7), '17:00-19:10', '杭州东', '上海虹桥', [['高铁二等座', 130, 220], ['飞机', 100, 460]])
+      trNode('交通', D(5), {from:'上海虹桥', to:'杭州东', schemes:[
+        sc('高铁二等座', '09:20', '11:30', 220),
+        sc('飞机 + 机场快线', '08:10', '10:15', 480),
+        sc('自驾', '07:30', '10:00', 180)]}),
+      trNode('住宿', D(5), {title:'西湖边民宿', schemes:[
+        sc('湖景大床房 ×2 晚', '', '', 760),
+        sc('连锁酒店 ×2 晚', '', '', 520)]}),
+      trNode('活动', D(6), {title:'灵隐寺 + 飞来峰', schemes:[
+        sc('门票 + 索道', '', '', 100),
+        sc('只逛飞来峰', '', '', 45)]}),
+      trNode('交通', D(7), {from:'杭州东', to:'上海虹桥', schemes:[
+        sc('高铁二等座', '17:00', '19:10', 220),
+        sc('飞机', '18:30', '20:10', 460)]})
     ], demo:true, created:t},
     {id:uid(), dest:'乌鲁木齐', projectId:p1.id, start:D(180), end:D(194), note:'北疆环线，与「新疆旅行企划」一起筹备', nodes:[
-      node('交通', '去程', D(180), '', '上海', '乌鲁木齐', [['飞机直飞', 350, 1800], ['高铁 + 中转', 1980, 760]]),
-      node('住宿', '乌鲁木齐酒店', D(180), '', '', '', [['市中心酒店 ×2 晚', 0, 1200], ['青年旅舍 ×2 晚', 0, 400]]),
-      node('景点', '赛里木湖', D(185), '', '', '', [['包车一天', 600, 600], ['拼车 + 门票', 480, 260]])
+      trNode('交通', D(180), {from:'上海', to:'乌鲁木齐', schemes:[
+        sc('飞机直飞', '08:00', '13:50', 1800),
+        sc('高铁 + 中转', '07:00', '16:00', 760)]}),
+      trNode('住宿', D(180), {title:'乌鲁木齐酒店', schemes:[
+        sc('市中心酒店 ×2 晚', '', '', 1200),
+        sc('青年旅舍 ×2 晚', '', '', 400)]}),
+      trNode('活动', D(185), {title:'赛里木湖', schemes:[
+        sc('包车一天', '', '', 600),
+        sc('拼车 + 门票', '', '', 260)]})
     ], demo:true, created:t}
+  ];
+  st.costs = [
+    {id:uid(), kind:'pack', name:'露营装备', amount:680, projectId:p1.id, date:D(20), note:'帐篷 + 睡袋', demo:true, created:t},
+    {id:uid(), kind:'pack', name:'相机租赁', amount:300, projectId:p2.id, date:D(10), note:'两台机身', demo:true, created:t},
+    {id:uid(), kind:'other', name:'民宿定金', amount:400, projectId:p5.id, date:D(2), note:'', demo:true, created:t},
+    {id:uid(), kind:'other', name:'景区年卡', amount:220, projectId:'', date:D(-6), note:'全年通用', demo:true, created:t}
   ];
   st.meta = {seeded:t};
   state.store = st;
@@ -420,6 +461,7 @@ function clearDemo(){
   st.events = st.events.filter(function(x){ return !x.demo; });
   st.ideas = st.ideas.filter(function(x){ return !x.demo; });
   st.trips = (st.trips || []).filter(function(x){ return !x.demo; });
+  st.costs = (st.costs || []).filter(function(x){ return !x.demo; });
   ensureDefaultProject();
   saveStore();
 }
@@ -440,7 +482,7 @@ function importJSON(file, cb){
       if(!s || !Array.isArray(s.projects)) throw new Error('bad');
       state.store = s;
       s.tasks = s.tasks || []; s.events = s.events || []; s.ideas = s.ideas || [];
-      s.trips = s.trips || []; s.meta = s.meta || {};
+      s.trips = s.trips || []; s.costs = s.costs || []; s.meta = s.meta || {};
       ensureDefaultProject(); saveStore(); refreshAll();
       showToast('导入成功：' + s.projects.length + ' 个企划');
       if(cb) cb(true);
@@ -459,8 +501,8 @@ function projName(pid){ var p = findProject(pid); return p ? p.name : ''; }
 /* ================= 云端同步（Supabase REST，离线优先） ================= */
 /* 架构：本地 localStorage 为主工作副本；每次 saveStore 触发防抖同步；
    同步 = 拉取服务端全量 → 按 updatedAt LWW 合并 → 推送本地差异（含软删除墓碑）。 */
-var TABLES = ['projects','tasks','events','ideas','trips'];
-var REMOTE = {projects:'projects', tasks:'tasks', events:'events', ideas:'inbox', trips:'trips'};
+var TABLES = ['projects','tasks','events','ideas','trips','costs'];
+var REMOTE = {projects:'projects', tasks:'tasks', events:'events', ideas:'inbox', trips:'trips', costs:'costs'};
 var SYNC = { snap:null, dead:{}, missing:{}, timer:null, retryT:null, running:false, pending:false };
 
 function nowIso(){ return new Date().toISOString(); }
@@ -528,6 +570,12 @@ function toServer(kind, rec){
     note: rec.note || '', nodes: rec.nodes || [],
     deleted: !!rec.deleted, updated_at: upd
   };
+  if(kind === 'costs') return {
+    id: rec.id, user_id: state.uid, kind: rec.kind || 'pack',
+    name: rec.name || '(未命名)', amount: Number(rec.amount) || 0,
+    project_id: rec.projectId || null, date: rec.date || null,
+    note: rec.note || '', deleted: !!rec.deleted, updated_at: upd
+  };
   return {
     id: rec.id, user_id: state.uid, title: rec.title || '',
     body: rec.content || '', images: [], link: rec.link || '',
@@ -572,6 +620,12 @@ function fromServer(kind, r){
     nodes: Array.isArray(r.nodes) ? r.nodes : [],
     created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
   };
+  if(kind === 'costs') return {
+    id: r.id, kind: r.kind || 'pack', name: r.name || '',
+    amount: Number(r.amount) || 0, projectId: r.project_id || '',
+    date: r.date || '', note: r.note || '',
+    created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
+  };
   var src = Array.isArray(r.source_of) && r.source_of.length ? String(r.source_of[0]).split(':') : [];
   return {
     id: r.id, title: r.title || '', content: r.body || '',
@@ -598,7 +652,7 @@ function setSyncStatus(s){
 }
 
 /* ---------- 同步执行 ---------- */
-function emptySnap(){ return { projects:{}, tasks:{}, events:{}, ideas:{}, trips:{} }; }
+function emptySnap(){ return { projects:{}, tasks:{}, events:{}, ideas:{}, trips:{}, costs:{} }; }
 function jrec(x){ return JSON.stringify(x); }
 function buildSnap(){
   var sn = emptySnap();
@@ -816,16 +870,16 @@ function calendarMap(y, m){
     var end = e.endDate || e.date;
     for(var d = e.date; d && dcmp(d, end) <= 0; d = addDays(d, 1)) put(d, {type:'event', ref:e, date:e.date});
   });
-  state.store.projects.forEach(function(p){
-    if(p.archived) return;
-    // 长期企划不平铺到每一天，只显示关键节点：开始日 + 截止日
-    if(p.start){ put(p.start, {type:'proj', ref:p, date:p.start, node:'start'}); }
-    if(p.end && dcmp(p.end, p.start || '') > 0){ put(p.end, {type:'proj', ref:p, date:p.start, node:'end'}); }
-  });
+  // 企划本身不上日历：只有具体节点（清单事项 / 出行）才有日程
   (state.store.trips || []).forEach(function(tr){
-    // 出行同样只落开始 / 结束两个节点
-    if(tr.start) put(tr.start, {type:'trip', ref:tr, date:tr.start, node:'start'});
-    if(tr.end && dcmp(tr.end, tr.start || '') > 0) put(tr.end, {type:'trip', ref:tr, date:tr.start, node:'end'});
+    if(!tr.start) return;
+    var single = !tr.end || tr.end === tr.start;
+    if(single){
+      put(tr.start, {type:'trip', ref:tr, date:tr.start, node:'single'});
+    } else {
+      put(tr.start, {type:'trip', ref:tr, date:tr.start, node:'start'});
+      if(dcmp(tr.end, tr.start) > 0) put(tr.end, {type:'trip', ref:tr, date:tr.start, node:'end'});
+    }
   });
   return map;
 }
@@ -837,15 +891,12 @@ function dayItems(dateStr){
   state.store.events.forEach(function(e){
     if(e.date && dcmp(dateStr, e.date) >= 0 && dcmp(dateStr, e.endDate || e.date) <= 0) out.push({type:'event', ref:e});
   });
-  state.store.projects.forEach(function(p){
-    if(p.archived) return;
-    // 与日历格一致：只在开始日 / 截止日显示企划节点
-    if(p.start === dateStr){ out.push({type:'proj', ref:p, node:'start'}); }
-    if(p.end && p.end === dateStr && dcmp(p.end, p.start || '') > 0){ out.push({type:'proj', ref:p, node:'end'}); }
-  });
   (state.store.trips || []).forEach(function(tr){
-    if(tr.start === dateStr){ out.push({type:'trip', ref:tr, node:'start'}); }
-    if(tr.end && tr.end === dateStr && dcmp(tr.end, tr.start || '') > 0){ out.push({type:'trip', ref:tr, node:'end'}); }
+    if(!tr.start) return;
+    var single = !tr.end || tr.end === tr.start;
+    if(single){ if(tr.start === dateStr) out.push({type:'trip', ref:tr, node:'single'}); return; }
+    if(tr.start === dateStr) out.push({type:'trip', ref:tr, node:'start'});
+    if(tr.end === dateStr) out.push({type:'trip', ref:tr, node:'end'});
   });
   out.sort(function(a,b){
     if(a.type !== b.type) return a.type === 'event' ? -1 : 1;
@@ -869,7 +920,7 @@ function allLinked(pid){
 }
 function totalRecordCount(){
   return state.store.projects.length + state.store.tasks.length + state.store.events.length +
-    state.store.ideas.length + (state.store.trips || []).length;
+    state.store.ideas.length + (state.store.trips || []).length + (state.store.costs || []).length;
 }
 /* ================= 渲染层 ================= */
 function navHTML(icon, label){ return icon + '<span>' + label + '</span>'; }
@@ -878,6 +929,7 @@ function initChrome(){
   $('nav-cal').innerHTML = navHTML(ICONS.cal, '日历');
   $('nav-projects').innerHTML = navHTML(ICONS.projects, '企划');
   $('nav-trips').innerHTML = navHTML(ICONS.trip, '出行');
+  $('nav-budget').innerHTML = navHTML(ICONS.budget, '预算');
   $('nav-inbox').innerHTML = navHTML(ICONS.inbox, '灵感');
   $('side-export').innerHTML = navHTML(ICONS.export, '导出 JSON 备份');
   $('side-import').innerHTML = navHTML(ICONS.import, '导入恢复');
@@ -892,6 +944,7 @@ function initChrome(){
     '<button class="fab" data-act="quick-add" aria-label="快速新增"><i>' + ICONS.plus + '</i></button>' +
     '<button data-act="nav" data-view="projects" data-tab="projects">' + ICONS.projects + '<span>企划</span></button>' +
     '<button data-act="nav" data-view="trips" data-tab="trips">' + ICONS.trip + '<span>出行</span></button>' +
+    '<button data-act="nav" data-view="budget" data-tab="budget">' + ICONS.budget + '<span>预算</span></button>' +
     '<button data-act="nav" data-view="inbox" data-tab="inbox">' + ICONS.inbox + '<span>灵感</span></button>';
 }
 function switchView(v){
@@ -903,7 +956,7 @@ function switchView(v){
   refreshAll();
 }
 function refreshAll(){
-  ['home','cal','projects','trips','inbox'].forEach(function(v){
+  ['home','cal','projects','trips','budget','inbox'].forEach(function(v){
     var sec = $('view-' + v);
     var on = v === state.view;
     sec.classList.toggle('active', on);
@@ -912,6 +965,7 @@ function refreshAll(){
       else if(v === 'cal') renderCal();
       else if(v === 'projects') renderProjects();
       else if(v === 'trips') renderTrips();
+      else if(v === 'budget') renderBudget();
       else renderInbox();
     }
   });
@@ -1041,7 +1095,11 @@ function renderCal(){
     items.forEach(function(it){
       var od = it.type === 'task' && isOverdueTask(it.ref);
       var dn = it.type === 'task' && it.ref.done;
-      var label = esc(it.type === 'task' ? it.ref.title : (it.type === 'event' ? it.ref.title : (it.type === 'trip' ? it.ref.dest : it.ref.name)));
+      var label;
+      if(it.type === 'task') label = esc(it.ref.title);
+      else if(it.type === 'event') label = esc(it.ref.title);
+      else if(it.type === 'trip') label = esc(tripCalLabel(it.ref, it.node));
+      else label = esc(it.ref.name);
       html += '<div class="cal-ev t-' + it.type + (od ? ' overdue' : '') + (dn ? ' done' : '') + '">' + label + '</div>';
     });
     html += '</div>';
@@ -1065,11 +1123,11 @@ function renderDayPanel(){
     if(it.type === 'event') return eventRow(it.ref);
     if(it.type === 'trip'){
       var trp = it.ref;
+      var tag = it.node === 'end' ? '回程' : (it.node === 'start' ? '出发' : '出行');
       return '<div class="item-row" style="cursor:pointer" data-act="trip-open" data-id="' + trp.id + '"><span class="chip chip-teal">' +
-        (it.node === 'end' ? '出行结束' : '出行开始') + '</span><div class="item-title" style="flex:1">' + esc(trp.dest) + '</div></div>';
+        tag + '</span><div class="item-title" style="flex:1">' + esc(trp.dest) + '</div></div>';
     }
-    var p = it.ref;
-    return '<div class="item-row" style="cursor:pointer" data-act="open-project" data-id="' + p.id + '"><span class="chip"><i class="chip-dot" style="background:' + (CAT_COLORS[p.category] || '#999') + '"></i>' + (it.node === 'end' ? '企划截止' : '企划开始') + '</span><div class="item-title" style="flex:1">' + esc(p.name) + '</div></div>';
+    return '';
   }).join('') : '<div class="empty">这一天没有事项<br>点击「日程」可直接新增</div>';
   el.innerHTML = html;
 }
@@ -1241,8 +1299,8 @@ function renderInbox(){
 }
 
 /* ---------- 出行（企划下属的路线规划 + 节点方案对比） ---------- */
-var NODE_TYPES = ['交通','住宿','景点','活动','餐饮'];
-var NODE_COLORS = {交通:'#3d5e94', 住宿:'#77539e', 景点:'#2e7d54', 活动:'#c17a3a', 餐饮:'#c25b3a'};
+var NODE_TYPES = ['交通','住宿','活动','餐饮'];
+var NODE_COLORS = {交通:'#3d5e94', 住宿:'#77539e', 活动:'#c17a3a', 餐饮:'#c25b3a'};
 
 function findTrip(id){ return (state.store.trips || []).filter(function(x){ return x.id === id; })[0]; }
 function tripStatus(tr){
@@ -1269,12 +1327,40 @@ function tripProject(tr){
   return tr.projectId ? state.store.projects.filter(function(p){ return p.id === tr.projectId; })[0] : null;
 }
 function nodeSchemes(n){ return (n && n.schemes) || []; }
+function timeDiff(t1, t2){
+  if(!t1 || !t2) return 0;
+  var a = t1.split(':'), b = t2.split(':');
+  var m1 = (+a[0]) * 60 + (+a[1] || 0), m2 = (+b[0]) * 60 + (+b[1] || 0);
+  var d = m2 - m1;
+  if(d < 0) d += 1440;   // 跨零点
+  return d;
+}
+function schemeMins(sc){
+  if(!sc) return 0;
+  if(sc.t1 && sc.t2) return timeDiff(sc.t1, sc.t2);
+  return Number(sc.mins) || 0;
+}
+function schemeRange(sc){
+  if(!sc || !sc.t1 || !sc.t2) return '';
+  return sc.t1 + '–' + sc.t2;
+}
+function nodeTitle(n){
+  if(!n) return '';
+  if(n.type === '交通') return ((n.from || '出发地') + ' → ' + (n.to || '到达地'));
+  return n.title || '未命名节点';
+}
+function tripCalLabel(tr, node){
+  var d = tr.dest || '出行';
+  if(node === 'start') return '出发-' + d;
+  if(node === 'end') return '回程-' + d;
+  return d;
+}
 function nodePick(n){
   var sc = nodeSchemes(n);
   if(!sc.length) return null;
   return sc.filter(function(s){ return s.id === n.pick; })[0] || sc[0];
 }
-function nodeMins(n){ var s = nodePick(n); return s ? (Number(s.mins) || 0) : 0; }
+function nodeMins(n){ return schemeMins(nodePick(n)); }
 function nodeCost(n){ var s = nodePick(n); return s ? (Number(s.cost) || 0) : 0; }
 function fmtDur(m){
   m = Math.round(Number(m) || 0);
@@ -1291,7 +1377,7 @@ function bestScheme(n, mode){
   sc.forEach(function(s){
     if(!best) { best = s; return; }
     if(mode === 'cheap' && (Number(s.cost) || 0) < (Number(best.cost) || 0)) best = s;
-    if(mode === 'fast' && (Number(s.mins) || 0) < (Number(best.mins) || 0)) best = s;
+    if(mode === 'fast' && schemeMins(s) < schemeMins(best)) best = s;
   });
   return best;
 }
@@ -1301,7 +1387,7 @@ function tripTotals(tr, mode){
     var s = bestScheme(n, mode || 'chosen');
     if(!s) return;
     cost += Number(s.cost) || 0;
-    mins += Number(s.mins) || 0;
+    mins += schemeMins(s);
     cnt++;
   });
   return { cost: cost, mins: mins, nodes: cnt };
@@ -1365,13 +1451,16 @@ function renderTrips(){
 function nodeRowHTML(n, idx){
   var pick = nodePick(n), sc = nodeSchemes(n);
   var color = NODE_COLORS[n.type] || '#8a94a6';
+  var isTraffic = n.type === '交通';
   var subs = [];
-  if(n.date) subs.push('<span class="chip chip-gray">' + fmtCN(n.date) + (n.time ? ' ' + esc(n.time) : '') + '</span>');
-  if(n.from || n.to) subs.push('<span class="chip chip-gray">' + esc(n.from || '') + (n.to ? ' → ' + esc(n.to) : '') + '</span>');
+  if(n.date) subs.push('<span class="chip chip-gray">' + fmtCN(n.date) + '</span>');
+  if(isTraffic && pick && schemeRange(pick)) subs.push('<span class="chip chip-gray">' + esc(schemeRange(pick)) + '</span>');
   if(sc.length > 1) subs.push('<span class="chip chip-orange">' + sc.length + ' 套方案</span>');
   function schemeText(x){
     var parts = [esc(x.label || '方案')];
-    if(Number(x.mins) > 0) parts.push(fmtDur(x.mins));
+    var rg = schemeRange(x);
+    if(rg) parts.push(esc(rg));
+    if(schemeMins(x) > 0) parts.push(fmtDur(schemeMins(x)));
     parts.push(money(x.cost) || '¥0');
     return parts.join(' · ');
   }
@@ -1388,10 +1477,10 @@ function nodeRowHTML(n, idx){
     '<div style="flex:1;min-width:0">' +
     '<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">' +
     '<span class="chip" style="background:' + color + '1a;color:' + color + '">' + esc(n.type || '节点') + '</span>' +
-    '<b style="font-size:15px">' + esc(n.title || '未命名节点') + '</b></div>' +
+    '<b style="font-size:15px">' + esc(nodeTitle(n)) + '</b></div>' +
     (subs.length ? '<div class="item-sub" style="margin-top:5px">' + subs.join('') + '</div>' : '') +
     (sc.length === 1 && pick ? '<div class="node-pick"><span>方案</span><b>' + esc(pick.label || '方案') + '</b><em>' +
-      (Number(pick.mins) > 0 ? fmtDur(pick.mins) + ' · ' : '') + money(pick.cost) + '</em></div>' :
+      (schemeMins(pick) > 0 ? fmtDur(schemeMins(pick)) + ' · ' : '') + money(pick.cost) + '</em></div>' :
       (sc.length === 0 ? '<div class="node-pick muted">还没有方案，点右侧编辑补充</div>' : '')) +
     sel +
     (n.note ? '<div style="font-size:12.5px;color:var(--sub);margin-top:6px">' + esc(n.note) + '</div>' : '') +
@@ -1465,31 +1554,169 @@ function schemeRowHTML(s){
   s = s || {};
   return '<div class="scheme-row" data-sid="' + esc(s.id || '') + '">' +
     '<input data-sfield="label" placeholder="方案名（如 高铁二等座 / 飞机）" value="' + esc(s.label || '') + '">' +
-    '<div class="row" style="gap:6px"><input data-sfield="mins" type="number" inputmode="numeric" placeholder="分钟" value="' + (s.mins == null ? '' : s.mins) + '" style="flex:1">' +
+    '<div class="row s-time" style="gap:6px;align-items:center">' +
+    '<input data-sfield="t1" type="time" value="' + esc(s.t1 || '') + '" style="flex:1">' +
+    '<span style="color:var(--sub);font-size:12px">—</span>' +
+    '<input data-sfield="t2" type="time" value="' + esc(s.t2 || '') + '" style="flex:1"></div>' +
+    '<div class="row" style="gap:6px">' +
     '<input data-sfield="cost" type="number" inputmode="decimal" placeholder="费用 ¥" value="' + (s.cost == null ? '' : s.cost) + '" style="flex:1">' +
     '<button type="button" class="icon-btn" data-act="scheme-del" title="删除方案">' + ICONS.trash + '</button></div></div>';
+}
+function applyNodeTypeUI(type){
+  var isT = type === '交通';
+  document.querySelectorAll('#form-node .f-traffic').forEach(function(el){ el.style.display = isT ? '' : 'none'; });
+  document.querySelectorAll('#form-node .f-title').forEach(function(el){ el.style.display = isT ? 'none' : ''; });
+  document.querySelectorAll('#form-node .s-time').forEach(function(el){ el.style.display = isT ? '' : 'none'; });
 }
 function openNodeForm(tripId, nodeId){
   var tr = findTrip(tripId), n = null;
   if(nodeId && tr){ n = (tr.nodes || []).filter(function(x){ return x.id === nodeId; })[0]; }
+  var type = n ? (n.type || '交通') : '交通';
   var schemes = n && nodeSchemes(n).length ? nodeSchemes(n) : [{}];
+  var hideTraffic = type === '交通' ? '' : ' style="display:none"';
+  var hideTitle = type === '交通' ? ' style="display:none"' : '';
   openModal('<h3>' + (n ? '编辑节点' : '添加节点') + ' · ' + esc(tr ? tr.dest : '') + '</h3>' +
     '<form data-form="trip-node" id="form-node">' +
     '<input type="hidden" data-field="tripId" value="' + tripId + '">' +
     '<input type="hidden" data-field="id" value="' + (n ? n.id : '') + '">' +
-    '<div class="grid2"><div><label>节点类型</label><select data-field="type">' +
-    NODE_TYPES.map(function(t){ return '<option' + (n && n.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
-    '<div><label>日期</label><input type="date" data-field="date" value="' + esc(n ? n.date : '') + '"></div></div>' +
-    '<label>标题 *</label><input data-field="title" placeholder="如：去程 / 西湖边民宿 / 灵隐寺" value="' + esc(n ? n.title : '') + '">' +
-    '<div class="grid2"><div><label>出发地</label><input data-field="from" placeholder="如：上海虹桥" value="' + esc(n ? n.from : '') + '"></div>' +
-    '<div><label>到达地</label><input data-field="to" placeholder="如：杭州东" value="' + esc(n ? n.to : '') + '"></div></div>' +
-    '<div class="grid2"><div><label>时间</label><input data-field="time" placeholder="如：09:20-11:30" value="' + esc(n ? n.time : '') + '"></div>' +
-    '<div><label>备注</label><input data-field="note" value="' + esc(n ? n.note : '') + '"></div></div>' +
-    '<label style="margin-top:12px">候选方案（可录入多套做对比）</label>' +
+    '<div class="grid2"><div><label>节点类型</label><select data-field="type" data-act="node-type">' +
+    NODE_TYPES.map(function(t){ return '<option' + (type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+    '<div><label>日期</label><input type="date" data-field="date" value="' + esc(n ? (n.date || '') : '') + '"></div></div>' +
+    '<div class="f-traffic"' + hideTraffic + '><div class="grid2"><div><label>出发地 *</label><input data-field="from" placeholder="如：上海虹桥" value="' + esc(n ? (n.from || '') : '') + '"></div>' +
+    '<div><label>到达地 *</label><input data-field="to" placeholder="如：杭州东" value="' + esc(n ? (n.to || '') : '') + '"></div></div></div>' +
+    '<div class="f-title"' + hideTitle + '><label>标题 *</label><input data-field="title" placeholder="如：西湖边民宿 / 灵隐寺" value="' + esc(n ? (n.title || '') : '') + '"></div>' +
+    '<label>备注</label><input data-field="note" value="' + esc(n ? (n.note || '') : '') + '">' +
+    '<label style="margin-top:12px">候选方案（交通填出发—到达时间段，其他只填费用）</label>' +
     '<div id="scheme-rows">' + schemes.map(schemeRowHTML).join('') + '</div>' +
     '<button type="button" class="btn btn-sm" data-act="scheme-add" style="width:100%;margin-top:6px">' + ICONS.plus + '再加一套方案</button>' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
     '<button class="btn btn-primary" type="submit" form="form-node">保存</button></div>');
+  applyNodeTypeUI(type);
+}
+
+/* ---------- 预算（出行费用 + 采购包 + 其他费用，按企划维度） ---------- */
+function costRows(kind){
+  return (state.store.costs || []).filter(function(c){ return (c.kind || 'pack') === kind; });
+}
+function tripCostOf(tr){ return tripTotals(tr, 'chosen').cost; }
+function projectTripCost(pid){
+  var sum = 0;
+  (state.store.trips || []).forEach(function(tr){ if(tr.projectId === pid) sum += tripCostOf(tr); });
+  return sum;
+}
+function projectCost(pid, kind){
+  var sum = 0;
+  (state.store.costs || []).forEach(function(c){
+    if((c.projectId || '') === (pid || '') && (c.kind || 'pack') === kind) sum += Number(c.amount) || 0;
+  });
+  return sum;
+}
+function costProjectName(pid){
+  if(!pid) return '未关联企划';
+  var p = state.store.projects.filter(function(x){ return x.id === pid; })[0];
+  return p ? p.name : '（企划已删除）';
+}
+function budgetSummary(){
+  var trip = 0, pack = 0, other = 0;
+  (state.store.trips || []).forEach(function(tr){ trip += tripCostOf(tr); });
+  costRows('pack').forEach(function(c){ pack += Number(c.amount) || 0; });
+  costRows('other').forEach(function(c){ other += Number(c.amount) || 0; });
+  return { trip: trip, pack: pack, other: other, total: trip + pack + other };
+}
+function costProjectOptions(sel){
+  return '<option value="">不关联企划</option>' + state.store.projects.filter(function(p){ return !p.archived; })
+    .map(function(p){ return '<option value="' + p.id + '"' + (sel === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
+}
+function costItemHTML(c){
+  var isPack = (c.kind || 'pack') === 'pack';
+  return '<div class="item-row">' +
+    '<span class="chip ' + (isPack ? 'chip-teal' : 'chip-blue') + '">' + (isPack ? '采购包' : '费用') + '</span>' +
+    '<div style="flex:1;min-width:0"><div class="item-title">' + esc(c.name || '未命名') + '</div>' +
+    '<div class="item-sub">' +
+    (c.projectId ? '<span class="chip chip-gray">' + esc(costProjectName(c.projectId)) + '</span>' : '<span class="chip chip-gray">未关联企划</span>') +
+    (c.date ? '<span class="chip chip-gray">' + fmtCN(c.date) + '</span>' : '') +
+    (c.note ? '<span style="font-size:12px;color:var(--sub)">' + esc(c.note) + '</span>' : '') +
+    '</div></div>' +
+    '<b style="font-size:15px;white-space:nowrap">' + money(c.amount) + '</b>' +
+    '<button class="icon-btn" data-act="cost-edit" data-id="' + c.id + '" title="编辑">' + ICONS.edit + '</button>' +
+    '<button class="icon-btn" data-act="cost-del" data-id="' + c.id + '" title="删除">' + ICONS.trash + '</button></div>';
+}
+function renderBudget(){
+  var sm = budgetSummary();
+  var html = '<div class="sec" style="margin-top:12px"><div class="sec-h">支出概览<span class="cnt">' + money(sm.total) + '</span></div>' +
+    '<div class="grid4">' +
+    '<div class="bstat"><span>合计</span><b>' + money(sm.total) + '</b><em>出行 + 采购包 + 其他</em></div>' +
+    '<div class="bstat"><span>出行</span><b style="color:#3d5e94">' + money(sm.trip) + '</b><em>' + (state.store.trips || []).length + ' 个出行</em></div>' +
+    '<div class="bstat"><span>采购包</span><b style="color:#2f6f86">' + money(sm.pack) + '</b><em>' + costRows('pack').length + ' 项</em></div>' +
+    '<div class="bstat"><span>其他</span><b style="color:#c17a3a">' + money(sm.other) + '</b><em>' + costRows('other').length + ' 项</em></div>' +
+    '</div></div>';
+
+  // 按企划维度
+  var rows = state.store.projects.map(function(p){
+    return { id: p.id, name: p.name, trip: projectTripCost(p.id), pack: projectCost(p.id, 'pack'), other: projectCost(p.id, 'other') };
+  });
+  var un = { id: '', name: '未关联企划', trip: 0, pack: projectCost('', 'pack'), other: projectCost('', 'other') };
+  rows.push(un);
+  rows = rows.filter(function(r){ return (r.trip + r.pack + r.other) > 0; })
+    .sort(function(a, b){ return (b.trip + b.pack + b.other) - (a.trip + a.pack + a.other); });
+  var max = 1;
+  rows.forEach(function(r){ max = Math.max(max, r.trip + r.pack + r.other); });
+  html += '<div class="sec"><div class="sec-h">按企划分布<span class="cnt">' + rows.length + ' 个企划</span></div>' +
+    (rows.length ? '<div class="card">' + rows.map(function(r){
+      var total = r.trip + r.pack + r.other;
+      return '<div class="brow">' +
+        '<div class="brow-h"><b>' + esc(r.name) + '</b><span>' + money(total) + '</span></div>' +
+        '<div class="pbar"><i style="width:' + Math.round(total / max * 100) + '%"></i></div>' +
+        '<div class="brow-sub">' +
+        (r.trip ? '<span>出行 ' + money(r.trip) + '</span>' : '') +
+        (r.pack ? '<span>采购包 ' + money(r.pack) + '</span>' : '') +
+        (r.other ? '<span>其他 ' + money(r.other) + '</span>' : '') +
+        '</div></div>';
+    }).join('') + '</div>' :
+      '<div class="empty">还没有费用记录，先录一个采购包试试</div>') + '</div>';
+
+  // 采购包
+  html += '<div class="sec"><div class="sec-h">采购包<span class="cnt">' + costRows('pack').length + ' 项 · ' + money(sm.pack) + '</span></div>' +
+    '<div class="card"><form data-form="cost" data-kind="pack" class="cost-form">' +
+    '<input data-field="name" placeholder="采购包名称（如 露营装备）" style="flex:2">' +
+    '<input data-field="amount" type="number" inputmode="decimal" placeholder="金额 ¥" style="flex:1">' +
+    '<select data-field="projectId" style="flex:1">' + costProjectOptions('') + '</select>' +
+    '<button class="btn btn-primary" type="submit">' + ICONS.plus + '添加</button>' +
+    '</form>' +
+    (costRows('pack').length ? costRows('pack').map(costItemHTML).join('') : '<div class="empty">还没有采购包</div>') +
+    '</div></div>';
+
+  // 其他费用
+  html += '<div class="sec"><div class="sec-h">其他费用<span class="cnt">' + costRows('other').length + ' 项 · ' + money(sm.other) + '</span></div>' +
+    '<div class="card"><form data-form="cost" data-kind="other" class="cost-form">' +
+    '<input data-field="name" placeholder="费用名称（如 签证费 / 门票）" style="flex:2">' +
+    '<input data-field="amount" type="number" inputmode="decimal" placeholder="金额 ¥" style="flex:1">' +
+    '<select data-field="projectId" style="flex:1">' + costProjectOptions('') + '</select>' +
+    '<input type="date" data-field="date" style="flex:1">' +
+    '<button class="btn btn-primary" type="submit">' + ICONS.plus + '添加</button>' +
+    '</form>' +
+    (costRows('other').length ? costRows('other').map(costItemHTML).join('') : '<div class="empty">还没有其他费用</div>') +
+    '</div></div>';
+
+  html += '<div class="sec"><div class="hint" style="font-size:12.5px;color:var(--sub);line-height:1.7">' +
+    '费用来源：出行里「当前方案」的合计会自动计入；采购包与其他费用手动录入，都可关联到企划。' +
+    '切换出行方案后，预算会同步变化。</div></div>';
+  $('view-budget').innerHTML = html;
+}
+function openCostForm(id){
+  var c = (state.store.costs || []).filter(function(x){ return x.id === id; })[0];
+  if(!c) return;
+  var isPack = (c.kind || 'pack') === 'pack';
+  openModal('<h3>编辑' + (isPack ? '采购包' : '费用') + '</h3>' +
+    '<form data-form="cost" data-kind="' + (c.kind || 'pack') + '" id="form-cost-edit">' +
+    '<input type="hidden" data-field="id" value="' + c.id + '">' +
+    '<label>名称 *</label><input data-field="name" value="' + esc(c.name || '') + '">' +
+    '<label>金额 *</label><input data-field="amount" type="number" inputmode="decimal" value="' + (c.amount == null ? '' : c.amount) + '">' +
+    '<label>关联企划</label><select data-field="projectId">' + costProjectOptions(c.projectId || '') + '</select>' +
+    '<label>日期</label><input type="date" data-field="date" value="' + esc(c.date || '') + '">' +
+    '<label>备注</label><input data-field="note" value="' + esc(c.note || '') + '">' +
+    '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
+    '<button class="btn btn-primary" type="submit" form="form-cost-edit">保存</button></div>');
 }
 
 /* ================= 弹层 ================= */
@@ -1750,6 +1977,13 @@ function handleAction(act, el){
     case 'trip-edit': openTripForm(id); break;
     case 'trip-open': state.tripId = id; state.view = 'trips'; refreshAll(); break;
     case 'trip-back': state.tripId = null; refreshAll(); break;
+    case 'cost-edit': openCostForm(id); break;
+    case 'cost-del':
+      confirmBox('删除这条费用记录？', function(){
+        state.store.costs = (state.store.costs || []).filter(function(x){ return x.id !== id; });
+        saveStore(); closeModal(); refreshAll(); showToast('已删除');
+      });
+      break;
     case 'trip-del':
       confirmBox('删除这个出行？路线节点与方案会一起删除。', function(){
         st.trips = (st.trips || []).filter(function(x){ return x.id !== id; });
@@ -1935,36 +2169,63 @@ function handleSubmit(form){
       showToast('出行已创建，接着添加路线节点');
     }
     saveStore(); closeModal(); refreshAll();
+  } else if(kind === 'cost'){
+    var cKind = form.getAttribute('data-kind') || 'pack';
+    var cName = fv(form, 'name').trim();
+    var cAmt = num(fv(form, 'amount'));
+    if(!cName){ showToast('请填写名称'); return; }
+    if(!cAmt || cAmt <= 0){ showToast('请填写金额'); return; }
+    var cId = fv(form, 'id');
+    state.store.costs = state.store.costs || [];
+    if(cId){
+      var c0 = state.store.costs.filter(function(x){ return x.id === cId; })[0];
+      if(c0){
+        c0.name = cName; c0.amount = cAmt; c0.kind = cKind;
+        c0.projectId = fv(form, 'projectId') || ''; c0.date = fv(form, 'date'); c0.note = fv(form, 'note');
+      }
+    } else {
+      state.store.costs.push({ id: uid(), kind: cKind, name: cName, amount: cAmt,
+        projectId: fv(form, 'projectId') || '', date: fv(form, 'date'), note: fv(form, 'note'),
+        demo: false, created: todayStr() });
+    }
+    saveStore(); closeModal(); refreshAll(); showToast('已保存');
   } else if(kind === 'trip-node'){
     var nTripId = fv(form, 'tripId'), nId = fv(form, 'id');
     var trN = findTrip(nTripId);
-    var nTitle = fv(form, 'title').trim();
-    if(!trN || !nTitle){ showToast('请填写节点标题'); return; }
-    // 读取方案行
+    if(!trN) return;
+    var nType = fv(form, 'type') || '交通';
+    var nFrom = fv(form, 'from').trim(), nTo = fv(form, 'to').trim();
+    var nTitle = nType === '交通' ? (nFrom + ' → ' + nTo) : fv(form, 'title').trim();
+    if(nType === '交通' && (!nFrom || !nTo)){ showToast('请填写出发地和到达地'); return; }
+    if(nType !== '交通' && !nTitle){ showToast('请填写节点标题'); return; }
+    // 读取方案行：交通带时间区间（时长自动计算），其他只填费用
     var rows = form.querySelectorAll('.scheme-row'), schemes = [];
     Array.prototype.forEach.call(rows, function(r){
       var lb = (r.querySelector('[data-sfield="label"]').value || '').trim();
-      var mi = r.querySelector('[data-sfield="mins"]').value;
+      var t1 = nType === '交通' ? (r.querySelector('[data-sfield="t1"]').value || '') : '';
+      var t2 = nType === '交通' ? (r.querySelector('[data-sfield="t2"]').value || '') : '';
       var co = r.querySelector('[data-sfield="cost"]').value;
-      if(!lb && !mi && !co) return;   // 整行留空跳过
+      if(!lb && !co && !t1 && !t2) return;   // 整行留空跳过
       schemes.push({ id: r.getAttribute('data-sid') || uid(), label: lb || '方案',
-        mins: mi === '' ? 0 : Number(mi), cost: co === '' ? 0 : Number(co) });
+        t1: t1, t2: t2, cost: co === '' ? 0 : Number(co) });
     });
     trN.nodes = trN.nodes || [];
     if(nId){
       var cur0 = trN.nodes.filter(function(x){ return x.id === nId; })[0];
       if(cur0){
-        cur0.type = fv(form, 'type'); cur0.title = nTitle; cur0.date = fv(form, 'date');
-        cur0.time = fv(form, 'time'); cur0.from = fv(form, 'from'); cur0.to = fv(form, 'to');
+        cur0.type = nType; cur0.title = nTitle; cur0.date = fv(form, 'date');
+        cur0.from = nType === '交通' ? nFrom : '';
+        cur0.to = nType === '交通' ? nTo : '';
         cur0.note = fv(form, 'note'); cur0.schemes = schemes;
         if(!schemes.filter(function(x){ return x.id === cur0.pick; }).length){
           cur0.pick = schemes.length ? schemes[0].id : '';
         }
       }
     } else {
-      trN.nodes.push({ id: uid(), type: fv(form, 'type') || '交通', title: nTitle,
-        date: fv(form, 'date'), time: fv(form, 'time'),
-        from: fv(form, 'from'), to: fv(form, 'to'), note: fv(form, 'note'),
+      trN.nodes.push({ id: uid(), type: nType, title: nTitle,
+        date: fv(form, 'date'),
+        from: nType === '交通' ? nFrom : '', to: nType === '交通' ? nTo : '',
+        note: fv(form, 'note'),
         schemes: schemes, pick: schemes.length ? schemes[0].id : '' });
     }
     saveStore(); closeModal(); refreshAll();
@@ -1974,7 +2235,8 @@ function handleSubmit(form){
 /* ================= 初始化 ================= */
 function bindEvents(){
   document.addEventListener('click', function(e){
-    if(e.target.classList && e.target.classList.contains('overlay')){ closeModal(); return; }
+    // 点击遮罩不关闭弹窗（只保留「保存 / 取消」按钮）
+    if(e.target.classList && e.target.classList.contains('overlay')){ return; }
     var el = e.target.closest('[data-act]');
     if(!el) return;
     var act = el.getAttribute('data-act');
@@ -2012,6 +2274,10 @@ function bindEvents(){
     state.queryCaret = el.selectionStart;
     refreshAll();
   });
+  document.addEventListener('change', function(e){
+    var el = e.target.closest ? e.target.closest('[data-act="node-type"]') : null;
+    if(el){ applyNodeTypeUI(el.value); }
+  });
   document.addEventListener('submit', function(e){
     var f = e.target;
     if(f.getAttribute && f.getAttribute('data-form')){ e.preventDefault(); handleSubmit(f); }
@@ -2031,7 +2297,12 @@ function startApp(){
   SYNC.snap = null; SYNC.dead = {};
   state.store = loadStore();
   if(!state.store) state.store = blankStore();
-  if(!Array.isArray(state.store.trips)) state.store.trips = [];   // 旧数据兜底   // 新账号首次登录，等 runSync 拉取云端数据
+  if(!Array.isArray(state.store.trips)) state.store.trips = [];   // 旧数据兜底
+  if(!Array.isArray(state.store.costs)) state.store.costs = [];
+  // 旧数据兼容：节点类型「景点」已并入「活动」
+  (state.store.trips || []).forEach(function(tr){
+    (tr.nodes || []).forEach(function(n){ if(n.type === '景点') n.type = '活动'; });
+  });   // 新账号首次登录，等 runSync 拉取云端数据
   ensureDefaultProject();
   initChrome();
   refreshAll();
