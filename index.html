@@ -676,23 +676,32 @@ function doPush(diff){
   diff.forEach(function(d){
     if(!d.tomb) d.rec.updatedAt = stamp;   // 推送即发布新版本时间戳，保证多端 LWW
   });
-  var byKind = {};
+  // 注意：PostgREST 批量 upsert 要求同一数组内字段一致，
+  // 所以「正常记录」与「删除墓碑」必须分成两次请求，否则整批 400（PGRST102）
+  var upserts = {}, tombs = {};
   diff.forEach(function(d){
     var k = d.kind;
     if(SYNC.missing[k]) return;   // 该表服务端未创建：跳过推送，数据仍保留在本地
-    byKind[k] = byKind[k] || [];
     if(d.tomb){
-      byKind[k].push({ id: d.tomb, user_id: state.uid, deleted: true, updated_at: nowIso() });
+      (tombs[k] = tombs[k] || []).push({ id: d.tomb, user_id: state.uid, deleted: true, updated_at: nowIso() });
       SYNC.dead[d.tomb] = 1;
       delete SYNC.snap[k][d.tomb];
     } else {
-      byKind[k].push(toServer(k, d.rec));
+      (upserts[k] = upserts[k] || []).push(toServer(k, d.rec));
     }
   });
-  return Promise.all(TABLES.filter(function(k){ return byKind[k] && byKind[k].length; }).map(function(k){
-    return supa('POST', '/rest/v1/' + REMOTE[k] + '?on_conflict=id', byKind[k],
-      'resolution=merge-duplicates,return=minimal');
-  }));
+  var jobs = [];
+  TABLES.forEach(function(k){
+    if(upserts[k] && upserts[k].length){
+      jobs.push(supa('POST', '/rest/v1/' + REMOTE[k] + '?on_conflict=id', upserts[k],
+        'resolution=merge-duplicates,return=minimal'));
+    }
+    if(tombs[k] && tombs[k].length){
+      jobs.push(supa('POST', '/rest/v1/' + REMOTE[k] + '?on_conflict=id', tombs[k],
+        'resolution=merge-duplicates,return=minimal'));
+    }
+  });
+  return Promise.all(jobs);
 }
 function saveLocal(){
   try{ localStorage.setItem(lsKey(), JSON.stringify(state.store)); }catch(e){}
