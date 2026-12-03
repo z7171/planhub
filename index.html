@@ -243,6 +243,8 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
       <button class="nav-item" data-act="export" id="side-export"></button>
       <button class="nav-item" data-act="import" id="side-import"></button>
       <button class="nav-item" data-act="clear-demo" id="side-cleardemo"></button>
+      <button class="nav-item" data-act="force-push" id="side-forcepush"></button>
+      <button class="nav-item" data-act="backups" id="side-backups"></button>
     </div>
   </aside>
   <main class="main">
@@ -777,6 +779,7 @@ function runSync(first){
   if(!SYNC.snap) SYNC.snap = emptySnap();
   return Promise.all(TABLES.map(function(k){ return pullTable(k); }))
     .then(function(results){
+      SYNC.lastServerCount = results.reduce(function(a, rows){ return a + (rows ? rows.length : 0); }, 0);
       TABLES.forEach(function(k, i){ applyServer(k, results[i]); });
       dedupeDefaultProject();   // 合并多设备产生的重复「日常事务」，删除项会随本次推送写入墓碑
       return doPush(diffLocal());
@@ -784,15 +787,11 @@ function runSync(first){
     .then(function(){
       SYNC.snap = buildSnap();
       saveLocal();
+      backupLocal();   // 同步成功即留一份本机快照
       SYNC.running = false;
       setSyncStatus('synced');
-      var onlyDefault = state.store.projects.length === 1
-        && state.store.projects[0].name === '日常事务'
-        && !state.store.tasks.length && !state.store.events.length && !state.store.ideas.length;
-      if(first && onlyDefault){
-        seedDemo();
-        showToast('已载入示例数据，可在侧边栏「清空示例数据」移除');
-      }
+      // 不再自动灌示例数据：新账号就是干净的空工作台
+      if(first) checkLocalOnly();
       refreshAll();   // 合并了云端数据后刷新界面（渲染层单向调用，无循环）
       if(totalRecordCount() >= 30 && !state.store.meta.tip30){
         state.store.meta.tip30 = 1; saveLocal();
@@ -808,6 +807,68 @@ function runSync(first){
       clearTimeout(SYNC.retryT);
       SYNC.retryT = setTimeout(function(){ runSync(); }, 20000);
     });
+}
+
+/* ---------- 数据安全：本机备份 / 本机为准上传 ---------- */
+var BACKUP_KEY = 'wb_planhub_backup_v1::';
+function backupKey(){ return BACKUP_KEY + (state.uid || 'anon'); }
+function localBackups(){
+  try{ return JSON.parse(localStorage.getItem(backupKey()) || '[]'); }catch(e){ return []; }
+}
+function backupLocal(){
+  try{
+    var raw = JSON.stringify(state.store);
+    var arr = localBackups();
+    if(arr.length && arr[0].data === raw) return;   // 内容没变不重复占用
+    arr.unshift({ at: nowIso(), n: totalRecordCount(), data: raw });
+    localStorage.setItem(backupKey(), JSON.stringify(arr.slice(0, 6)));
+  }catch(e){}
+}
+function restoreBackup(at){
+  var arr = localBackups(), hit = arr.filter(function(x){ return x.at === at; })[0];
+  if(!hit) return false;
+  try{
+    var st = JSON.parse(hit.data);
+    if(!st || !Array.isArray(st.projects)) return false;
+    st.tasks = st.tasks || []; st.events = st.events || []; st.ideas = st.ideas || [];
+    st.trips = st.trips || []; st.costs = st.costs || []; st.meta = st.meta || {};
+    state.store = st;
+    state.tripId = null; state.projectId = null;
+    saveStore(); refreshAll();
+    return true;
+  }catch(e){ return false; }
+}
+function openBackups(){
+  var arr = localBackups();
+  openModal('<h3>本机备份</h3>' +
+    '<p style="font-size:13px;color:var(--sub);margin:6px 0 12px">每次同步成功后自动留一份快照（最多 6 份），存在本机浏览器里，可用于回滚。</p>' +
+    (arr.length ? arr.map(function(x){
+      return '<div class="item-row"><div style="flex:1"><div class="item-title">' +
+        new Date(x.at).toLocaleString('zh-CN') + '</div><div class="item-sub"><span class="chip chip-gray">' +
+        x.n + ' 条记录</span></div></div>' +
+        '<button class="btn btn-sm" data-act="backup-restore" data-at="' + esc(x.at) + '">恢复</button></div>';
+    }).join('') : '<div class="empty">还没有备份，正常使用一会儿后会自动生成</div>') +
+    '<div class="m-ops"><button class="btn btn-primary" data-act="overlay-close">关闭</button></div>');
+}
+function forcePushLocal(){
+  var n = totalRecordCount();
+  if(!n){ showToast('本机没有数据可上传'); return; }
+  confirmBox('把本机 ' + n + ' 条记录全部上传到云端（云端已有的同 ID 记录会被本机版本覆盖，云端其它记录保留）。确认？', function(){
+    SYNC.snap = emptySnap();   // 快照清空 → 本机所有记录都视为「待上传」
+    SYNC.dead = {};
+    closeModal();
+    runSync();
+    showToast('正在以本机数据上传…');
+  });
+}
+function checkLocalOnly(){
+  if(state.store.meta && state.store.meta.noLocalTip) return;
+  if(totalRecordCount() > 0 && !SYNC.lastServerCount){
+    showToast('本机有 ' + totalRecordCount() + ' 条数据，云端为空。若需上传请点侧边栏「以本机为准上传」');
+    state.store.meta = state.store.meta || {};
+    state.store.meta.noLocalTip = 1;
+    saveLocal();
+  }
 }
 
 function showApp(){
@@ -934,6 +995,8 @@ function initChrome(){
   $('side-export').innerHTML = navHTML(ICONS.export, '导出 JSON 备份');
   $('side-import').innerHTML = navHTML(ICONS.import, '导入恢复');
   $('side-cleardemo').innerHTML = navHTML(ICONS.demo, '清空示例数据');
+  $('side-forcepush').innerHTML = navHTML(ICONS.export, '以本机为准上传');
+  $('side-backups').innerHTML = navHTML(ICONS.import, '本机备份恢复');
   $('top-export').innerHTML = ICONS.export;
   $('top-import').innerHTML = ICONS.import;
   $('top-add').innerHTML = ICONS.plus + '<span>新增</span>';
@@ -1977,6 +2040,18 @@ function handleAction(act, el){
     case 'trip-edit': openTripForm(id); break;
     case 'trip-open': state.tripId = id; state.view = 'trips'; refreshAll(); break;
     case 'trip-back': state.tripId = null; refreshAll(); break;
+    case 'force-push': forcePushLocal(); break;
+    case 'backups': openBackups(); break;
+    case 'backup-restore': {
+      var at = el.getAttribute('data-at');
+      confirmBox('用这份备份覆盖本机当前数据？（随后会同步到云端）', function(){
+        var okRestore = restoreBackup(at);
+        closeModal();
+        showToast(okRestore ? '已恢复该备份' : '恢复失败');
+        if(okRestore) setTimeout(function(){ forcePushLocal(); }, 300);
+      });
+      break;
+    }
     case 'cost-edit': openCostForm(id); break;
     case 'cost-del':
       confirmBox('删除这条费用记录？', function(){
