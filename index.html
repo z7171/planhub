@@ -697,8 +697,11 @@ function doPush(diff){
         'resolution=merge-duplicates,return=minimal'));
     }
     if(tombs[k] && tombs[k].length){
-      jobs.push(supa('POST', '/rest/v1/' + REMOTE[k] + '?on_conflict=id', tombs[k],
-        'resolution=merge-duplicates,return=minimal'));
+      // 软删除用 PATCH：服务端存在的行标记 deleted，不存在的行静默跳过
+      // （用 upsert 插入墓碑会在 name 等 NOT NULL 列上报 23502）
+      var ids = tombs[k].map(function(x){ return x.id; }).join(',');
+      jobs.push(supa('PATCH', '/rest/v1/' + REMOTE[k] + '?id=in.(' + ids + ')',
+        { deleted: true, updated_at: nowIso() }, 'return=minimal'));
     }
   });
   return Promise.all(jobs);
