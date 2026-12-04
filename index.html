@@ -151,6 +151,39 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .pack-row input[data-ifield="price"]{flex:1;min-width:80px}
 .pack-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--sub)}
 .pack-total b{font-size:19px;color:var(--txt)}
+/* ---------- AI 助手 ---------- */
+.ai-fab{display:none;position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;
+  background:var(--acc);color:#fff;z-index:46;box-shadow:0 6px 18px rgba(91,125,177,.45);align-items:center;justify-content:center}
+.ai-fab svg{width:24px;height:24px}
+.ai-panel{position:fixed;top:0;right:0;bottom:0;width:392px;max-width:100%;background:var(--card);border-left:1px solid var(--line);
+  z-index:70;display:flex;flex-direction:column;transform:translateX(103%);transition:transform .24s ease;box-shadow:-10px 0 32px rgba(20,30,50,.12)}
+.ai-panel.open{transform:none}
+@media(min-width:769px){body.ai-open .main{margin-right:392px;transition:margin .24s ease}}
+.ai-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ai-title{font-weight:700;font-size:15px}
+.ai-hint{flex:1;font-size:11.5px;color:var(--sub);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#fafbfd}
+.ai-msg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.ai-msg.user{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}
+.ai-msg.bot{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.ai-msg.sys{align-self:center;background:#eef1f6;color:var(--sub);font-size:12px}
+.ai-confirm{align-self:stretch;background:#fff;border:1px solid var(--acc);border-radius:12px;padding:12px}
+.ai-confirm h4{margin:0 0 8px;font-size:13.5px;color:var(--acc)}
+.ai-confirm ul{margin:0;padding-left:18px;font-size:13px;line-height:1.75}
+.ai-confirm li{margin-bottom:2px}
+.ai-confirm .row{margin-top:10px;gap:8px}
+.ai-confirm .btn{flex:1;min-height:38px}
+.ai-thinking{align-self:flex-start;color:var(--sub);font-size:12.5px}
+.ai-foot{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px;align-items:flex-end}
+.ai-foot textarea{flex:1;resize:none;max-height:120px;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line)}
+.ai-foot .btn{min-height:42px;white-space:nowrap}
+@media(max-width:768px){
+  .ai-fab{display:flex}
+  .ai-panel{width:100%;border-left:0;transform:translateY(100%)}
+  .ai-panel.open{transform:none}
+  .ai-body{padding-bottom:6px}
+}
+
 .cost-form input,.cost-form select{font-size:16px;min-height:42px;min-width:110px}
 .cost-form .btn{min-height:42px;white-space:nowrap}
 .cost-form input[type="date"]{min-width:150px}
@@ -249,6 +282,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
     <div class="topbar">
       <h1 id="view-title">首页</h1>
       <span class="sync-chip"><span class="dot"></span><span id="sync-label">本地存储 · 自动保存</span></span>
+      <button class="icon-btn" data-act="ai-toggle" id="top-ai" title="AI 助手"></button>
       <button class="icon-btn" data-act="export" id="top-export" title="导出 JSON 备份"></button>
       <button class="icon-btn" data-act="import" id="top-import" title="导入恢复"></button>
       <button class="btn btn-primary btn-sm" data-act="quick-add" id="top-add" style="min-height:38px"></button>
@@ -262,6 +296,23 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
     <section id="view-inbox" class="view"></section>
   </main>
 </div>
+<button id="ai-fab" class="ai-fab" data-act="ai-toggle" aria-label="AI 助手">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6a8 8 0 0 1 8-8h2a8 8 0 0 1 8 3z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg>
+</button>
+<aside id="ai-panel" class="ai-panel" aria-hidden="true">
+  <div class="ai-head">
+    <span class="ai-title">AI 助手</span>
+    <span class="ai-hint" id="ai-status">说句话，帮你记进工作台</span>
+    <button class="icon-btn" data-act="ai-close" aria-label="收起">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="ai-body" id="ai-body"></div>
+  <form class="ai-foot" id="ai-form" data-form="ai">
+    <textarea id="ai-input" rows="1" placeholder="例如：明天下午三点和摄影师聊脚本，挂到赛里木湖企划"></textarea>
+    <button class="btn btn-primary" type="submit" id="ai-send">发送</button>
+  </form>
+</aside>
 <nav class="tabbar" id="tabbar"></nav>
 <div id="modal-root"></div>
 <div id="toast"></div>
@@ -287,6 +338,7 @@ var ICONS = {
   inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   trip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M9.5 11v5M14.5 11v5"/></svg>',
   budget:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2" fill="currentColor"/></svg>',
+  ai:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6a8 8 0 0 1 8-8h2a8 8 0 0 1 8 3z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg>',
   export:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   import:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -943,6 +995,7 @@ function initChrome(){
   $('nav-trips').innerHTML = navHTML(ICONS.trip, '出行');
   $('nav-budget').innerHTML = navHTML(ICONS.budget, '预算');
   $('nav-inbox').innerHTML = navHTML(ICONS.inbox, '灵感');
+  $('top-ai').innerHTML = ICONS.ai;
   $('top-export').innerHTML = ICONS.export;
   $('top-import').innerHTML = ICONS.import;
   $('top-add').innerHTML = ICONS.plus + '<span>新增</span>';
@@ -1794,6 +1847,374 @@ function openCostForm(id){
     '<button class="btn btn-primary" type="submit" form="form-cost-edit">保存</button></div>');
 }
 
+/* ---------- AI 助手（自然语言 → 结构化写入，确认后执行） ---------- */
+var AI = { open:false, busy:false, messages:[], pending:null, summary:'', ctx:null };
+var AI_ENDPOINT = SUPA_URL + '/functions/v1/ai';
+
+function aiCtxBuild(){
+  var projects = state.store.projects.filter(function(p){ return !p.archived; });
+  var projIdx = {};
+  var projLines = projects.map(function(p, i){ projIdx[p.id] = i; return i + '=' + p.name; }).join('; ');
+  // 可更新/删除的候选记录（控制 token：未完成事项 + 近期日程 + 出行 + 采购包）
+  var recs = [], recIdx = {};
+  var t0 = todayStr();
+  state.store.tasks.filter(function(t){
+    if(t.done) return false;
+    if(!t.due) return true;
+    return dcmp(t.due, addDays(t0, -45)) >= 0 && dcmp(t.due, addDays(t0, 90)) <= 0;
+  }).slice(0, 24).forEach(function(t){
+    recIdx['task:' + t.id] = recs.length;
+    recs.push(recs.length + '|事项|' + t.title + '|' + (t.projectId ? projName(t.projectId) : '') + '|' + (t.due || '无日期'));
+  });
+  state.store.events.filter(function(e){ return e.date && dcmp(e.date, addDays(t0, -7)) >= 0; }).slice(0, 12).forEach(function(e){
+    recIdx['event:' + e.id] = recs.length;
+    recs.push(recs.length + '|日程|' + e.title + '|' + (e.projectId ? projName(e.projectId) : '') + '|' + e.date);
+  });
+  (state.store.trips || []).forEach(function(tr){
+    recIdx['trip:' + tr.id] = recs.length;
+    recs.push(recs.length + '|出行|' + tr.dest + '|' + (tr.projectId ? projName(tr.projectId) : '') + '|' + (tr.start || '无日期'));
+  });
+  (state.store.costs || []).forEach(function(c){
+    recIdx['cost:' + c.id] = recs.length;
+    recs.push(recs.length + '|' + ((c.kind || 'pack') === 'pack' ? '采购包' : '费用') + '|' + c.name + '|' + (c.projectId ? projName(c.projectId) : '') + '|' + (c.date || ''));
+  });
+  return {
+    projects: projects.map(function(p){ return p.id; }),
+    records: recIdx
+  };
+}
+function aiSystemPrompt(){
+  var ctx = AI.ctx || (AI.ctx = aiCtxBuild());
+  var projLines = ctx.projects.map(function(id, i){
+    var p = state.store.projects.filter(function(x){ return x.id === id; })[0];
+    return i + '=' + (p ? p.name : '');
+  }).join('; ');
+  var recLines = Object.keys(ctx.records).map(function(k){
+    var i = ctx.records[k];
+    return null;
+  });
+  // 重新按顺序生成记录行（与 aiCtxBuild 相同口径）
+  var recRows = [];
+  Object.keys(ctx.records).forEach(function(k){
+    var idx = ctx.records[k];
+    recRows[idx] = k;
+  });
+  var recText = recRows.map(function(k, i){
+    if(!k) return '';
+    var parts = k.split(':'), kind = parts[0], id = parts.slice(1).join(':');
+    if(kind === 'task'){
+      var t = state.store.tasks.filter(function(x){ return x.id === id; })[0];
+      return t ? i + '|事项|' + t.title + '|' + (t.projectId ? projName(t.projectId) : '') + '|' + (t.due || '无日期') : '';
+    }
+    if(kind === 'event'){
+      var e = state.store.events.filter(function(x){ return x.id === id; })[0];
+      return e ? i + '|日程|' + e.title + '|' + (e.projectId ? projName(e.projectId) : '') + '|' + e.date : '';
+    }
+    if(kind === 'trip'){
+      var tr = (state.store.trips || []).filter(function(x){ return x.id === id; })[0];
+      return tr ? i + '|出行|' + tr.dest + '|' + (tr.projectId ? projName(tr.projectId) : '') + '|' + (tr.start || '无日期') : '';
+    }
+    var c = (state.store.costs || []).filter(function(x){ return x.id === id; })[0];
+    return c ? i + '|' + ((c.kind || 'pack') === 'pack' ? '采购包' : '费用') + '|' + c.name + '|' + (c.projectId ? projName(c.projectId) : '') + '|' + (c.date || '') : '';
+  }).filter(Boolean).join('\n');
+
+  return [
+    '你是「企划工作台」的录入助手。把用户的中文口语转成结构化写入动作，只输出 JSON。',
+    '【当前日期】' + todayStr() + ' 星期' + weekdayCN(todayStr()),
+    '【可写入集合与字段】',
+    'projects 企划: name*必填, category∈[工作,出行,创作,生活,学习,社交,其他], status∈[构思中,筹备中,执行中,收尾中,已完成,已搁置,已取消], priority∈[高,中,低,""], tags(逗号分隔字符串), start,end(YYYY-MM-DD), desc',
+    'tasks 清单事项: title*必填, projectRef(企划序号或null), group(默认"执行清单"), due(YYYY-MM-DD), milestone(布尔), priority(高/中/低), estFee(数字), note',
+    'events 日程: title*必填, date*必填(YYYY-MM-DD), endDate, time(如"15:00"或"15:00-16:00"), projectRef, note',
+    'ideas 灵感: title, content, link, tag',
+    'trips 出行: dest*必填, projectRef, start(YYYY-MM-DD), end, note',
+    'costs 采购包/费用: kind="pack"或"other"; name*必填; kind=pack 时 items:[{name,price}]*必填(price为数字), amount可省略(自动求和); kind=other 时 amount*必填(数字); projectRef; date; note',
+    '【现有企划】' + (projLines || '无'),
+    '【可修改/删除的现有记录】序号|类型|标题|归属|日期',
+    (recText || '无'),
+    '【输出格式】必须是纯 JSON，不要 markdown：',
+    '{"reply":"给用户的中文简短回复","questions":["需要澄清的问题"],"actions":[{"op":"create","kind":"tasks","fields":{...}},{"op":"update","recordRef":3,"fields":{...}},{"op":"delete","recordRef":5}]}',
+    '【硬性规则】',
+    '1. 信息不全、指代不明、或找不到对应企划/记录时：在 questions 里提问，actions 必须为空数组，绝不猜测。',
+    '2. 只写用户明确说出的内容，未提及的字段留空或省略，不要补全。',
+    '3. 相对日期按【当前日期】换算（明天/后天/下周一）。',
+    '4. projectRef 只能取【现有企划】里的序号；用户提到列表里没有的企划时提问。',
+    '5. 一句话包含多件事时返回多个 action。',
+    '6. 用户只是在聊天/咨询时不返回 action，只回 reply。',
+    '7. reply 要简短（不超过 60 字），不要罗列字段。'
+  ].join('\n');
+}
+function aiRender(){
+  var box = $('ai-body');
+  if(!box) return;
+  var html = '';
+  if(AI.summary) html += '<div class="ai-msg sys">（已压缩更早的对话）</div>';
+  AI.messages.forEach(function(m){
+    if(m.role === 'system') return;
+    html += '<div class="ai-msg ' + (m.role === 'user' ? 'user' : 'bot') + '">' + esc(m.content) + '</div>';
+  });
+  if(AI.pending){
+    html += '<div class="ai-confirm"><h4>将要执行 ' + AI.pending.lines.length + ' 项修改</h4><ul>' +
+      AI.pending.lines.map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('') +
+      '</ul><div class="row"><button class="btn" data-act="ai-cancel">取消</button>' +
+      '<button class="btn btn-primary" data-act="ai-apply">确认执行</button></div></div>';
+  }
+  if(AI.busy) html += '<div class="ai-thinking">AI 正在理解…</div>';
+  box.innerHTML = html;
+  box.scrollTop = box.scrollHeight;
+}
+function aiOpen(){
+  AI.open = true;
+  $('ai-panel').classList.add('open');
+  document.body.classList.add('ai-open');
+  $('ai-panel').setAttribute('aria-hidden', 'false');
+  if(!AI.messages.length){
+    AI.messages.push({ role:'assistant', content:'告诉我你要记什么，我来整理成工作台里的记录。涉及改动会先给你确认清单，你点了才写入。' });
+  }
+  aiRender();
+  setTimeout(function(){ var i = $('ai-input'); if(i) i.focus(); }, 120);
+}
+function aiClose(){
+  AI.open = false;
+  $('ai-panel').classList.remove('open');
+  document.body.classList.remove('ai-open');
+  $('ai-panel').setAttribute('aria-hidden', 'true');
+}
+function aiCall(messages){
+  return fetch(AI_ENDPOINT, {
+    method:'POST', headers:{ 'Content-Type':'application/json' },
+    body: JSON.stringify({ messages: messages, temperature: 0.2, max_tokens: 1800 })
+  }).then(function(r){
+    return r.text().then(function(t){
+      var data = null;
+      try{ data = JSON.parse(t); }catch(e){}
+      if(!r.ok){
+        var msg = (data && (data.message || data.error)) || ('HTTP ' + r.status);
+        var err = new Error(msg); err.code = data && data.error; throw err;
+      }
+      return data;
+    });
+  }).then(function(data){
+    var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if(!content) throw new Error('AI 返回为空');
+    return content;
+  });
+}
+function aiParseJSON(text){
+  var t = String(text).trim();
+  t = t.replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+  var a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if(a >= 0 && b > a) t = t.slice(a, b + 1);
+  return JSON.parse(t);
+}
+function aiKindLabel(kind){
+  return { projects:'企划', tasks:'清单事项', events:'日程', ideas:'灵感', trips:'出行', costs:'采购包/费用' }[kind] || kind;
+}
+function aiResolveProject(ref){
+  if(ref === null || ref === undefined || ref === '') return '';
+  var idx = Number(ref);
+  if(!AI.ctx || isNaN(idx) || idx < 0 || idx >= AI.ctx.projects.length) return null;
+  return AI.ctx.projects[idx];
+}
+function aiDescribe(a){
+  var f = a.fields || {};
+  if(a.op === 'create'){
+    var bits = [];
+    if(a.kind === 'tasks'){ bits.push(f.title || ''); if(typeof f.projectRef !== 'undefined' && f.projectRef !== null){ bits.push('→ ' + aiProjectName(f.projectRef)); } if(f.due) bits.push('截止 ' + f.due); }
+    else if(a.kind === 'events'){ bits.push(f.title || ''); if(f.date) bits.push(f.date + (f.time ? ' ' + f.time : '')); if(typeof f.projectRef !== 'undefined' && f.projectRef !== null) bits.push('→ ' + aiProjectName(f.projectRef)); }
+    else if(a.kind === 'projects'){ bits.push(f.name || ''); if(f.start || f.end) bits.push((f.start || '') + ' ~ ' + (f.end || '')); }
+    else if(a.kind === 'ideas'){ bits.push(f.title || f.content || ''); }
+    else if(a.kind === 'trips'){ bits.push(f.dest || ''); if(f.start) bits.push((f.start || '') + ' ~ ' + (f.end || '')); }
+    else if(a.kind === 'costs'){ bits.push(f.name || ''); if((f.kind || 'pack') === 'pack'){ var sum = (f.items || []).reduce(function(x, it){ return x + (Number(it.price) || 0); }, 0); bits.push((f.items || []).length + ' 件物品，合计 ¥' + sum); } else { bits.push('¥' + (f.amount || 0)); } }
+    return '新增' + aiKindLabel(a.kind) + '：' + bits.join(' · ');
+  }
+  var rec = aiRecordOf(a.recordRef);
+  var target = rec ? (rec.kind + '「' + rec.title + '」') : ('记录#' + a.recordRef);
+  if(a.op === 'update'){
+    var chg = [];
+    Object.keys(f).forEach(function(k){ chg.push(k + '=' + (f[k] === '' ? '（空）' : f[k])); });
+    return '修改' + target + '：' + chg.join('，');
+  }
+  return '删除' + target;
+}
+function aiProjectName(ref){
+  var id = aiResolveProject(ref);
+  if(id === null) return '（企划不存在）';
+  if(!id) return '不关联企划';
+  var p = state.store.projects.filter(function(x){ return x.id === id; })[0];
+  return p ? p.name : '（未找到）';
+}
+function aiRecordOf(ref){
+  if(!AI.ctx) return null;
+  var idx = Number(ref);
+  var map = [];
+  Object.keys(AI.ctx.records).forEach(function(k){ map[AI.ctx.records[k]] = k; });
+  var key = map[idx];
+  if(!key) return null;
+  var parts = key.split(':'), kind = parts[0], id = parts.slice(1).join(':');
+  if(kind === 'task'){ var t = state.store.tasks.filter(function(x){ return x.id === id; })[0]; return t ? { kind:'清单事项', id:id, title:t.title, obj:t, store:'tasks' } : null; }
+  if(kind === 'event'){ var e = state.store.events.filter(function(x){ return x.id === id; })[0]; return e ? { kind:'日程', id:id, title:e.title, obj:e, store:'events' } : null; }
+  if(kind === 'trip'){ var tr = (state.store.trips || []).filter(function(x){ return x.id === id; })[0]; return tr ? { kind:'出行', id:id, title:tr.dest, obj:tr, store:'trips' } : null; }
+  var c = (state.store.costs || []).filter(function(x){ return x.id === id; })[0];
+  return c ? { kind:'采购包', id:id, title:c.name, obj:c, store:'costs' } : null;
+}
+
+/* 写入：只在这里真正改数据 */
+function aiBuildRecord(kind, f){
+  var t = todayStr();
+  if(kind === 'projects'){
+    return { id:uid(), name:String(f.name || '').trim(), category: CATS.indexOf(f.category) >= 0 ? f.category : '其他',
+      status: STATUSES.indexOf(f.status) >= 0 ? f.status : '构思中',
+      priority: PRIOS.indexOf(f.priority) >= 0 ? f.priority : '',
+      tags:f.tags || '', start:f.start || '', end:f.end || '', desc:f.desc || '',
+      longterm:false, archived:false, links:[], goals:[], demo:false, created:t };
+  }
+  if(kind === 'tasks'){
+    return { id:uid(), projectId: aiResolveProject(f.projectRef) || '', group:f.group || '执行清单',
+      title:String(f.title || '').trim(), done:false, exec:'未开始', due:f.due || '',
+      milestone:!!f.milestone, priority: PRIOS.indexOf(f.priority) >= 0 ? f.priority : '',
+      estFee: f.estFee == null || f.estFee === '' ? null : Number(f.estFee),
+      note:f.note || '', demo:false, created:t };
+  }
+  if(kind === 'events'){
+    return { id:uid(), title:String(f.title || '').trim(), date:f.date || '', endDate:f.endDate || '',
+      time:f.time || '', projectId: aiResolveProject(f.projectRef) || '', note:f.note || '', demo:false, created:t };
+  }
+  if(kind === 'ideas'){
+    return { id:uid(), title:f.title || '', content:f.content || '', link:f.link || '', tag:f.tag || '',
+      ideaState:'未整理', refType:'', refId:'', demo:false, created:t };
+  }
+  if(kind === 'trips'){
+    return { id:uid(), dest:String(f.dest || '').trim(), projectId: aiResolveProject(f.projectRef) || '',
+      start:f.start || '', end:f.end || '', note:f.note || '', nodes:[], demo:false, created:t };
+  }
+  if(kind === 'costs'){
+    var kindv = f.kind === 'other' ? 'other' : 'pack';
+    var items = Array.isArray(f.items) ? f.items.map(function(it){
+      return { id:uid(), name:String(it.name || '未命名物品').trim(), price:Number(it.price) || 0 };
+    }) : [];
+    var amount = items.length ? items.reduce(function(a, x){ return a + x.price; }, 0) : (Number(f.amount) || 0);
+    return { id:uid(), kind:kindv, name:String(f.name || '').trim(), items:items, amount:amount,
+      projectId: aiResolveProject(f.projectRef) || '', date:f.date || t, note:f.note || '', demo:false, created:t };
+  }
+  return null;
+}
+function aiValidateAction(a){
+  if(!a || !a.op) return '缺少操作类型';
+  if(a.op === 'create'){
+    if(!a.kind) return '缺少记录类型';
+    var f = a.fields || {};
+    if(a.kind === 'tasks' && !f.title) return '清单事项缺少标题';
+    if(a.kind === 'events' && (!f.title || !f.date)) return '日程缺少标题或日期';
+    if(a.kind === 'projects' && !f.name) return '企划缺少名称';
+    if(a.kind === 'trips' && !f.dest) return '出行缺少目的地';
+    if(a.kind === 'costs'){
+      if(!f.name) return '采购包缺少名称';
+      if((f.kind || 'pack') === 'pack' && (!Array.isArray(f.items) || !f.items.length)) return '采购包缺少物品明细';
+      if(f.kind === 'other' && !(Number(f.amount) > 0)) return '费用缺少金额';
+    }
+    if(typeof f.projectRef !== 'undefined' && f.projectRef !== null && f.projectRef !== '' && aiResolveProject(f.projectRef) === null){
+      return '关联的企划不存在';
+    }
+    return '';
+  }
+  if(typeof a.recordRef === 'undefined') return '缺少目标记录';
+  if(!aiRecordOf(a.recordRef)) return '目标记录不存在';
+  return '';
+}
+function aiApplyPending(){
+  if(!AI.pending) return;
+  var actions = AI.pending.actions, ok = 0, skipped = [];
+  actions.forEach(function(a){
+    var err = aiValidateAction(a);
+    if(err){ skipped.push(err); return; }
+    if(a.op === 'create'){
+      var rec = aiBuildRecord(a.kind, a.fields || {});
+      if(!rec){ skipped.push('未知类型'); return; }
+      state.store[a.kind] = state.store[a.kind] || [];
+      state.store[a.kind].push(rec);
+      ok++;
+    } else {
+      var hit = aiRecordOf(a.recordRef);
+      if(!hit) { skipped.push('记录不存在'); return; }
+      if(a.op === 'delete'){
+        state.store[hit.store] = state.store[hit.store].filter(function(x){ return x.id !== hit.id; });
+        ok++;
+      } else if(a.op === 'update'){
+        var f = a.fields || {};
+        Object.keys(f).forEach(function(k){
+          if(k === 'projectRef'){ var pid = aiResolveProject(f.projectRef); if(pid !== null) hit.obj.projectId = pid; return; }
+          if(k in hit.obj) hit.obj[k] = f[k];
+        });
+        ok++;
+      }
+    }
+  });
+  AI.pending = null;
+  saveStore();
+  refreshAll();
+  AI.messages.push({ role:'assistant', content: ok ? ('已写入 ' + ok + ' 项记录') : '没有可执行的修改' });
+  if(skipped.length) AI.messages.push({ role:'assistant', content:'以下操作未执行：' + skipped.join('；') });
+  aiRender();
+  showToast(ok ? ('已写入 ' + ok + ' 项') : '未写入任何数据');
+}
+
+function aiSend(text){
+  text = String(text || '').trim();
+  if(!text || AI.busy) return;
+  AI.ctx = aiCtxBuild();           // 每次按最新数据重建上下文
+  AI.messages.push({ role:'user', content:text });
+  AI.busy = true; AI.pending = null;
+  aiRender();
+  var history = AI.messages.slice(-12);
+  var msgs = [{ role:'system', content: aiSystemPrompt() }];
+  if(AI.summary) msgs.push({ role:'system', content:'【更早对话摘要】' + AI.summary });
+  msgs = msgs.concat(history);
+  aiCall(msgs).then(function(content){
+    AI.busy = false;
+    var data = null;
+    try{ data = aiParseJSON(content); }
+    catch(e){
+      AI.messages.push({ role:'assistant', content:'我这边解析失败了，请换个说法再试一次。' });
+      aiRender(); return;
+    }
+    var reply = String(data.reply || '').trim();
+    var qs = Array.isArray(data.questions) ? data.questions.filter(Boolean) : [];
+    if(reply) AI.messages.push({ role:'assistant', content:reply });
+    if(qs.length) AI.messages.push({ role:'assistant', content:'需要你确认一下：\n· ' + qs.join('\n· ') });
+    var acts = Array.isArray(data.actions) ? data.actions.filter(function(a){ return a && a.op; }) : [];
+    if(acts.length){
+      AI.pending = {
+        actions: acts,
+        lines: acts.map(aiDescribe)
+      };
+    }
+    aiRender();
+    aiMaybeCompress();
+  }).catch(function(e){
+    AI.busy = false;
+    var msg = 'AI 暂时不可用：' + (e && e.code === 'NO_KEY' ? '服务端还没配置 DeepSeek 密钥' : (e && e.message ? e.message : '网络异常'));
+    AI.messages.push({ role:'assistant', content:msg });
+    aiRender();
+  });
+}
+
+/* 上下文压缩：消息过多时把早期对话压成摘要，控制 token */
+function aiMaybeCompress(){
+  if(AI.messages.length < 14) return;
+  var keep = 6;
+  var cut = AI.messages.slice(0, AI.messages.length - keep);
+  var tail = AI.messages.slice(-keep);
+  var text = cut.map(function(m){ return (m.role === 'user' ? '用户：' : 'AI：') + m.content; }).join('\n').slice(0, 6000);
+  aiCall([
+    { role:'system', content:'把下面的对话压缩成不超过 180 字的中文要点，保留：用户的操作意图、已确认写入的记录、用户的偏好与未完成的问题。只输出要点。' },
+    { role:'user', content: text }
+  ]).then(function(sum){
+    AI.summary = (AI.summary ? AI.summary + '；' : '') + String(sum).trim().slice(0, 400);
+    AI.messages = tail;
+    aiRender();
+  }).catch(function(){ /* 压缩失败不影响主流程 */ });
+}
+
 /* ================= 弹层 ================= */
 function closeModal(){ $('modal-root').innerHTML = ''; pendingConfirm = null; }
 function openModal(inner){ $('modal-root').innerHTML = '<div class="overlay"><div class="modal">' + inner + '</div></div>'; }
@@ -2045,6 +2466,14 @@ function handleAction(act, el){
     case 'trip-open': state.tripId = id; state.view = 'trips'; refreshAll(); break;
     case 'trip-back': state.tripId = null; refreshAll(); break;
     case 'cost-edit': openCostForm(id); break;
+    case 'ai-toggle': AI.open ? aiClose() : aiOpen(); break;
+    case 'ai-close': aiClose(); break;
+    case 'ai-apply': aiApplyPending(); break;
+    case 'ai-cancel':
+      AI.pending = null;
+      AI.messages.push({ role:'assistant', content:'好的，已取消，没有写入任何数据。' });
+      aiRender();
+      break;
     case 'pack-new': openPackQuick(''); break;
     case 'pack-new-for': openPackQuick(id); break;
     case 'pack-open': openPackEdit(id); break;
@@ -2250,6 +2679,11 @@ function handleSubmit(form){
       showToast('出行已创建，接着添加路线节点');
     }
     saveStore(); closeModal(); refreshAll();
+  } else if(kind === 'ai'){
+    var aiInp = $('ai-input');
+    var aiTxt = aiInp.value;
+    aiInp.value = ''; aiInp.style.height = 'auto';
+    aiSend(aiTxt);
   } else if(kind === 'pack-quick'){
     var pqName = fv(form, 'name').trim();
     if(!pqName){ showToast('请填写采购包名称'); return; }
@@ -2355,6 +2789,19 @@ function bindEvents(){
   });
   document.addEventListener('input', function(e){
     if(e.target.closest && e.target.closest('#pack-items')) packModalTotal();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.target && e.target.id === 'ai-input' && e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      var f = $('ai-form');
+      if(f) f.dispatchEvent(new Event('submit', { bubbles:true, cancelable:true }));
+    }
+  });
+  document.addEventListener('input', function(e){
+    if(e.target && e.target.id === 'ai-input'){
+      e.target.style.height = 'auto';
+      e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+    }
   });
   document.addEventListener('change', function(e){
     var el = e.target.closest('[data-act]');
