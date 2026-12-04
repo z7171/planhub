@@ -145,6 +145,12 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .brow-h span{font-size:14px;font-weight:700;white-space:nowrap}
 .brow-sub{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;color:var(--sub)}
 .cost-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.pack-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.pack-row input{font-size:16px;min-height:42px}
+.pack-row input[data-ifield="name"]{flex:2;min-width:0}
+.pack-row input[data-ifield="price"]{flex:1;min-width:80px}
+.pack-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--sub)}
+.pack-total b{font-size:19px;color:var(--txt)}
 .cost-form input,.cost-form select{font-size:16px;min-height:42px;min-width:110px}
 .cost-form .btn{min-height:42px;white-space:nowrap}
 .cost-form input[type="date"]{min-width:150px}
@@ -568,6 +574,7 @@ function toServer(kind, rec){
     id: rec.id, user_id: state.uid, kind: rec.kind || 'pack',
     name: rec.name || '(未命名)', amount: Number(rec.amount) || 0,
     project_id: rec.projectId || null, date: rec.date || null,
+    items: rec.items || [],
     note: rec.note || '', deleted: !!rec.deleted, updated_at: upd
   };
   return {
@@ -617,6 +624,7 @@ function fromServer(kind, r){
   if(kind === 'costs') return {
     id: r.id, kind: r.kind || 'pack', name: r.name || '',
     amount: Number(r.amount) || 0, projectId: r.project_id || '',
+    items: Array.isArray(r.items) ? r.items : [],
     date: r.date || '', note: r.note || '',
     created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
   };
@@ -1220,6 +1228,21 @@ function renderProjectDetail(){
         (tt.nodes ? '<span class="chip chip-gray">' + money(tt.cost) + ' · ' + fmtDur(tt.mins) + '</span>' : '') +
         '</div></div>';
     }).join('') + '</div>' : '<div class="empty">还没有出行规划，点右上角「新建出行」从企划出发排路线</div>') + '</div>';
+  var packList = (state.store.costs || []).filter(function(c){ return (c.kind || 'pack') === 'pack' && c.projectId === p.id; });
+  var packSum = packList.reduce(function(a, c){ return a + packTotal(c); }, 0);
+  html += '<div class="sec"><div class="sec-h">采购包<span class="cnt">' + packList.length + ' 个 · ' + money(packSum) + '</span>' +
+    '<button class="btn btn-sm" style="margin-left:auto" data-act="pack-new-for" data-id="' + p.id + '">' + ICONS.plus + '新建采购包</button></div>' +
+    (packList.length ? '<div class="card">' + packList.map(function(c){
+      var items = packItems(c);
+      return '<div class="item-row" style="cursor:pointer" data-act="pack-open" data-id="' + c.id + '">' +
+        '<span class="chip chip-teal">采购包</span>' +
+        '<div style="flex:1;min-width:0"><div class="item-title">' + esc(c.name || '未命名') + '</div>' +
+        '<div class="item-sub"><span class="chip chip-gray">' + items.length + ' 件物品</span>' +
+        (items.length ? '<span style="font-size:12px;color:var(--sub)">' +
+          items.slice(0, 3).map(function(x){ return esc(x.name); }).join('、') + (items.length > 3 ? '…' : '') + '</span>' : '') +
+        '</div></div>' +
+        '<b style="font-size:15px;white-space:nowrap">' + money(packTotal(c)) + '</b></div>';
+    }).join('') + '</div>' : '<div class="empty">还没有采购包，点右上角新建后逐项录入物品与价格</div>') + '</div>';
   if(p.goals && p.goals.length || p.longterm){
     html += '<div class="sec"><div class="sec-h">目标' + (p.longterm ? '<span class="chip chip-orange">长期计划</span>' : '') +
       '<button class="more" data-act="goal-add">+ 新增目标</button></div><div class="card">' +
@@ -1599,6 +1622,12 @@ function openNodeForm(tripId, nodeId){
 function costRows(kind){
   return (state.store.costs || []).filter(function(c){ return (c.kind || 'pack') === kind; });
 }
+function packItems(c){ return Array.isArray(c && c.items) ? c.items : []; }
+function packTotal(c){
+  var it = packItems(c);
+  if(it.length) return it.reduce(function(a, x){ return a + (Number(x.price) || 0); }, 0);
+  return Number(c && c.amount) || 0;   // 旧数据没有明细时退回原金额
+}
 function tripCostOf(tr){ return tripTotals(tr, 'chosen').cost; }
 function projectTripCost(pid){
   var sum = 0;
@@ -1608,7 +1637,7 @@ function projectTripCost(pid){
 function projectCost(pid, kind){
   var sum = 0;
   (state.store.costs || []).forEach(function(c){
-    if((c.projectId || '') === (pid || '') && (c.kind || 'pack') === kind) sum += Number(c.amount) || 0;
+    if((c.projectId || '') === (pid || '') && (c.kind || 'pack') === kind) sum += (kind === 'pack' ? packTotal(c) : (Number(c.amount) || 0));
   });
   return sum;
 }
@@ -1620,7 +1649,7 @@ function costProjectName(pid){
 function budgetSummary(){
   var trip = 0, pack = 0, other = 0;
   (state.store.trips || []).forEach(function(tr){ trip += tripCostOf(tr); });
-  costRows('pack').forEach(function(c){ pack += Number(c.amount) || 0; });
+  costRows('pack').forEach(function(c){ pack += packTotal(c); });
   costRows('other').forEach(function(c){ other += Number(c.amount) || 0; });
   return { trip: trip, pack: pack, other: other, total: trip + pack + other };
 }
@@ -1630,16 +1659,18 @@ function costProjectOptions(sel){
 }
 function costItemHTML(c){
   var isPack = (c.kind || 'pack') === 'pack';
-  return '<div class="item-row">' +
+  var count = packItems(c).length;
+  return '<div class="item-row" ' + (isPack ? 'data-act="pack-open" data-id="' + c.id + '" style="cursor:pointer"' : '') + '>' +
     '<span class="chip ' + (isPack ? 'chip-teal' : 'chip-blue') + '">' + (isPack ? '采购包' : '费用') + '</span>' +
     '<div style="flex:1;min-width:0"><div class="item-title">' + esc(c.name || '未命名') + '</div>' +
     '<div class="item-sub">' +
     (c.projectId ? '<span class="chip chip-gray">' + esc(costProjectName(c.projectId)) + '</span>' : '<span class="chip chip-gray">未关联企划</span>') +
+    (isPack ? '<span class="chip chip-gray">' + count + ' 件物品</span>' : '') +
     (c.date ? '<span class="chip chip-gray">' + fmtCN(c.date) + '</span>' : '') +
-    (c.note ? '<span style="font-size:12px;color:var(--sub)">' + esc(c.note) + '</span>' : '') +
     '</div></div>' +
-    '<b style="font-size:15px;white-space:nowrap">' + money(c.amount) + '</b>' +
-    '<button class="icon-btn" data-act="cost-edit" data-id="' + c.id + '" title="编辑">' + ICONS.edit + '</button>' +
+    '<b style="font-size:15px;white-space:nowrap">' + money(isPack ? packTotal(c) : c.amount) + '</b>' +
+    '<button class="icon-btn" data-act="' + (isPack ? 'pack-open' : 'cost-edit') + '" data-id="' + c.id + '" title="' + (isPack ? '明细' : '编辑') + '">' +
+      (isPack ? ICONS.projects : ICONS.edit) + '</button>' +
     '<button class="icon-btn" data-act="cost-del" data-id="' + c.id + '" title="删除">' + ICONS.trash + '</button></div>';
 }
 function renderBudget(){
@@ -1676,15 +1707,12 @@ function renderBudget(){
     }).join('') + '</div>' :
       '<div class="empty">还没有费用记录，先录一个采购包试试</div>') + '</div>';
 
-  // 采购包
-  html += '<div class="sec"><div class="sec-h">采购包<span class="cnt">' + costRows('pack').length + ' 项 · ' + money(sm.pack) + '</span></div>' +
-    '<div class="card"><form data-form="cost" data-kind="pack" class="cost-form">' +
-    '<input data-field="name" placeholder="采购包名称（如 露营装备）" style="flex:2">' +
-    '<input data-field="amount" type="number" inputmode="decimal" placeholder="金额 ¥" style="flex:1">' +
-    '<select data-field="projectId" style="flex:1">' + costProjectOptions('') + '</select>' +
-    '<button class="btn btn-primary" type="submit">' + ICONS.plus + '添加</button>' +
-    '</form>' +
-    (costRows('pack').length ? costRows('pack').map(costItemHTML).join('') : '<div class="empty">还没有采购包</div>') +
+  // 采购包（物品明细 + 自动合计）
+  html += '<div class="sec"><div class="sec-h">采购包<span class="cnt">' + costRows('pack').length + ' 个 · ' + money(sm.pack) + '</span>' +
+    '<button class="btn btn-sm btn-primary" style="margin-left:auto" data-act="pack-new">' + ICONS.plus + '新建采购包</button></div>' +
+    '<div class="card">' +
+    (costRows('pack').length ? costRows('pack').map(costItemHTML).join('') :
+      '<div class="empty">还没有采购包<br>建一个采购包，把要买的东西逐项录进去，金额自动合计</div>') +
     '</div></div>';
 
   // 其他费用
@@ -1703,6 +1731,52 @@ function renderBudget(){
     '费用来源：出行里「当前方案」的合计会自动计入；采购包与其他费用手动录入，都可关联到企划。' +
     '切换出行方案后，预算会同步变化。</div></div>';
   $('view-budget').innerHTML = html;
+}
+function packRowHTML(it){
+  it = it || {};
+  return '<div class="pack-row" data-iid="' + esc(it.id || '') + '">' +
+    '<input data-ifield="name" placeholder="物品名称" value="' + esc(it.name || '') + '">' +
+    '<input data-ifield="price" type="number" inputmode="decimal" placeholder="价格 ¥" value="' + (it.price == null ? '' : it.price) + '">' +
+    '<button type="button" class="icon-btn" data-act="pack-item-del" title="删除">' + ICONS.trash + '</button></div>';
+}
+function packModalTotal(){
+  var el = document.getElementById('pack-total');
+  if(!el) return;
+  var sum = 0;
+  document.querySelectorAll('#pack-items .pack-row').forEach(function(r){
+    sum += Number(r.querySelector('[data-ifield="price"]').value) || 0;
+  });
+  el.textContent = money(sum) || '¥0';
+}
+function openPackQuick(presetProj){
+  openModal('<h3>新建采购包</h3>' +
+    '<form data-form="pack-quick" id="form-pack-quick">' +
+    '<label>采购包名称 *</label><input data-field="name" placeholder="如：露营装备 / 婚礼用品">' +
+    '<label>关联企划</label><select data-field="projectId">' + costProjectOptions(presetProj || '') + '</select>' +
+    '<p style="font-size:12.5px;color:var(--sub);margin-top:10px">创建后进入明细编辑，逐项添加「名称 + 价格」，总金额自动合计。</p>' +
+    '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
+    '<button class="btn btn-primary" type="submit" form="form-pack-quick">创建并添加明细</button></div>');
+}
+function openPackEdit(id){
+  var c = (state.store.costs || []).filter(function(x){ return x.id === id; })[0];
+  if(!c) return;
+  var items = packItems(c);
+  if(!items.length && Number(c.amount) > 0){
+    items = [{ id: uid(), name: '（未拆分金额）', price: Number(c.amount) }];   // 旧数据兼容
+  }
+  if(!items.length) items = [{}];
+  openModal('<h3>' + esc(c.name || '采购包') + ' · 明细</h3>' +
+    '<form data-form="pack" id="form-pack">' +
+    '<input type="hidden" data-field="id" value="' + c.id + '">' +
+    '<label>采购包名称 *</label><input data-field="name" value="' + esc(c.name || '') + '">' +
+    '<label>关联企划</label><select data-field="projectId">' + costProjectOptions(c.projectId || '') + '</select>' +
+    '<label style="margin-top:12px">物品明细（名称 + 价格）</label>' +
+    '<div id="pack-items">' + items.map(packRowHTML).join('') + '</div>' +
+    '<button type="button" class="btn btn-sm" data-act="pack-item-add" style="width:100%">' + ICONS.plus + '添加物品</button>' +
+    '<div class="pack-total">合计<b id="pack-total">' + money(packTotal(c)) + '</b></div>' +
+    '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
+    '<button class="btn btn-primary" type="submit" form="form-pack">保存</button></div>');
+  packModalTotal();
 }
 function openCostForm(id){
   var c = (state.store.costs || []).filter(function(x){ return x.id === id; })[0];
@@ -1971,6 +2045,20 @@ function handleAction(act, el){
     case 'trip-open': state.tripId = id; state.view = 'trips'; refreshAll(); break;
     case 'trip-back': state.tripId = null; refreshAll(); break;
     case 'cost-edit': openCostForm(id); break;
+    case 'pack-new': openPackQuick(''); break;
+    case 'pack-new-for': openPackQuick(id); break;
+    case 'pack-open': openPackEdit(id); break;
+    case 'pack-item-add': {
+      var wrap = $('pack-items');
+      if(wrap){ wrap.insertAdjacentHTML('beforeend', packRowHTML({})); packModalTotal(); }
+      break;
+    }
+    case 'pack-item-del': {
+      var row = el.closest('.pack-row'), box = $('pack-items');
+      if(row && box && box.querySelectorAll('.pack-row').length > 1){ row.remove(); packModalTotal(); }
+      else if(row && box){ row.querySelector('[data-ifield="name"]').value = ''; row.querySelector('[data-ifield="price"]').value = ''; packModalTotal(); }
+      break;
+    }
     case 'cost-del':
       confirmBox('删除这条费用记录？', function(){
         state.store.costs = (state.store.costs || []).filter(function(x){ return x.id !== id; });
@@ -2162,6 +2250,35 @@ function handleSubmit(form){
       showToast('出行已创建，接着添加路线节点');
     }
     saveStore(); closeModal(); refreshAll();
+  } else if(kind === 'pack-quick'){
+    var pqName = fv(form, 'name').trim();
+    if(!pqName){ showToast('请填写采购包名称'); return; }
+    var pqId = uid();
+    state.store.costs = state.store.costs || [];
+    state.store.costs.push({ id: pqId, kind: 'pack', name: pqName,
+      projectId: fv(form, 'projectId') || '', items: [], amount: 0,
+      date: todayStr(), note: '', demo: false, created: todayStr() });
+    saveStore(); closeModal(); refreshAll(); openPackEdit(pqId);
+  } else if(kind === 'pack'){
+    var pk = (state.store.costs || []).filter(function(x){ return x.id === fv(form, 'id'); })[0];
+    if(!pk) return;
+    var pkName = fv(form, 'name').trim();
+    if(!pkName){ showToast('请填写采购包名称'); return; }
+    var items = [], sum = 0;
+    Array.prototype.forEach.call(form.querySelectorAll('#pack-items .pack-row'), function(r){
+      var nm = (r.querySelector('[data-ifield="name"]').value || '').trim();
+      var pr = r.querySelector('[data-ifield="price"]').value;
+      if(!nm && pr === '') return;   // 整行留空跳过
+      var price = pr === '' ? 0 : Number(pr);
+      items.push({ id: r.getAttribute('data-iid') || uid(), name: nm || '未命名物品', price: price });
+      sum += price;
+    });
+    pk.name = pkName;
+    pk.projectId = fv(form, 'projectId') || '';
+    pk.items = items;
+    pk.amount = sum;   // 总金额由明细实时汇总
+    saveStore(); closeModal(); refreshAll();
+    showToast('已保存，合计 ' + money(sum));
   } else if(kind === 'cost'){
     var cKind = form.getAttribute('data-kind') || 'pack';
     var cName = fv(form, 'name').trim();
@@ -2235,6 +2352,9 @@ function bindEvents(){
     var act = el.getAttribute('data-act');
     if(act === 'proj-filter' || act === 'link-add' || act === 'proj-search') return;
     handleAction(act, el);
+  });
+  document.addEventListener('input', function(e){
+    if(e.target.closest && e.target.closest('#pack-items')) packModalTotal();
   });
   document.addEventListener('change', function(e){
     var el = e.target.closest('[data-act]');
