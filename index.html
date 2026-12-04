@@ -1940,7 +1940,10 @@ function aiSystemPrompt(){
     '4. projectRef 只能取【现有企划】里的序号；用户提到列表里没有的企划时提问。',
     '5. 一句话包含多件事时返回多个 action。',
     '6. 用户只是在聊天/咨询时不返回 action，只回 reply。',
-    '7. reply 要简短（不超过 60 字），不要罗列字段。'
+    '7. reply 要简短（不超过 60 字），不要罗列字段。',
+    '8. 整个回复必须是【一个】JSON 对象，前后不要有任何解释文字；字符串内不要换行。',
+    '9. 记录的名称/标题尽量保留用户原话用词，不要改写近义词（用户说“买登山鞋”就写“买登山鞋”）。',
+    '10. 即使只是在聊天，也要返回完整 JSON（actions 为空数组）。'
   ].join('\n');
 }
 function aiRender(){
@@ -1982,7 +1985,7 @@ function aiClose(){
 function aiCall(messages){
   return fetch(AI_ENDPOINT, {
     method:'POST', headers:{ 'Content-Type':'application/json' },
-    body: JSON.stringify({ messages: messages, temperature: 0.2, max_tokens: 1800 })
+    body: JSON.stringify({ messages: messages, temperature: 0.2, max_tokens: 1800, response_format: { type: 'json_object' } })
   }).then(function(r){
     return r.text().then(function(t){
       var data = null;
@@ -2002,9 +2005,33 @@ function aiCall(messages){
 function aiParseJSON(text){
   var t = String(text).trim();
   t = t.replace(/^```(json)?/i, '').replace(/```$/, '').trim();
-  var a = t.indexOf('{'), b = t.lastIndexOf('}');
-  if(a >= 0 && b > a) t = t.slice(a, b + 1);
-  return JSON.parse(t);
+  var a = t.indexOf('{');
+  if(a < 0) throw new Error('no json');
+  // 截取第一个完整的大括号块（防止模型在 JSON 前后加解释）
+  var depth = 0, end = -1, inStr = false, esc = false;
+  for(var i = a; i < t.length; i++){
+    var ch = t.charAt(i);
+    if(inStr){
+      if(esc){ esc = false; }
+      else if(ch === '\\'){ esc = true; }
+      else if(ch === '"'){ inStr = false; }
+      continue;
+    }
+    if(ch === '"'){ inStr = true; continue; }
+    if(ch === '{') depth++;
+    else if(ch === '}'){
+      depth--;
+      if(depth === 0){ end = i; break; }
+    }
+  }
+  if(end < 0) throw new Error('unbalanced json');
+  var body = t.slice(a, end + 1);
+  try{ return JSON.parse(body); }
+  catch(e1){
+    // 兜底：中文标点 / 尾随逗号
+    body = body.replace(/，/g, ',').replace(/[\u201c\u201d]/g, '"').replace(/,\s*([}\]])/g, '$1');
+    return JSON.parse(body);
+  }
 }
 function aiKindLabel(kind){
   return { projects:'企划', tasks:'清单事项', events:'日程', ideas:'灵感', trips:'出行', costs:'采购包/费用' }[kind] || kind;
@@ -2174,7 +2201,8 @@ function aiSend(text){
     var data = null;
     try{ data = aiParseJSON(content); }
     catch(e){
-      AI.messages.push({ role:'assistant', content:'我这边解析失败了，请换个说法再试一次。' });
+      AI.lastRaw = content;
+      AI.messages.push({ role:'assistant', content:'我这边没整理成结构，请换个说法或再说具体一点，我再来一次。' });
       aiRender(); return;
     }
     var reply = String(data.reply || '').trim();
