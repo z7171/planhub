@@ -1933,9 +1933,15 @@ function aiSystemPrompt(){
     (recText || '无'),
     '【输出格式】必须是纯 JSON，不要 markdown：',
     '{"reply":"给用户的中文简短回复","questions":["需要澄清的问题"],"actions":[{"op":"create","kind":"tasks","fields":{...}},{"op":"update","recordRef":3,"fields":{...}},{"op":"delete","recordRef":5}]}',
+    '【必填与默认值】',
+    'projects: 只有 name 必填；category 默认"其他"，status 默认"构思中"，priority 默认空，其余可空。',
+    'tasks: 只有 title 必填；projectRef 可为空（不关联企划），group 默认"执行清单"。',
+    'events: title 与 date 必填；time/projectRef/note 可空。',
+    'costs: name 必填；kind 默认 "pack"；pack 必须有 items，other 必须有 amount。',
+    'trips: dest 必填。ideas: title 或 content 至少一个。',
     '【硬性规则】',
-    '1. 信息不全、指代不明、或找不到对应企划/记录时：在 questions 里提问，actions 必须为空数组，绝不猜测。',
-    '2. 只写用户明确说出的内容，未提及的字段留空或省略，不要补全。',
+    '1. 只有在「必填字段缺失」或「指代不明/找不到对应企划或记录」时才提问；可选字段一律用默认值，不要为分类、状态、优先级、分组、备注、费用等问题追问。',
+    '2. 只写用户明确说出的内容，未提及的字段留空或省略，不要编造细节。',
     '3. 相对日期按【当前日期】换算（明天/后天/下周一）。',
     '4. projectRef 只能取【现有企划】里的序号；用户提到列表里没有的企划时提问。',
     '5. 一句话包含多件事时返回多个 action。',
@@ -1943,7 +1949,7 @@ function aiSystemPrompt(){
     '7. reply 要简短（不超过 60 字），不要罗列字段。',
     '8. 整个回复必须是【一个】JSON 对象，前后不要有任何解释文字；字符串内不要换行。',
     '9. 记录的名称/标题尽量保留用户原话用词，不要改写近义词（用户说“买登山鞋”就写“买登山鞋”）。',
-    '10. 即使只是在聊天，也要返回完整 JSON（actions 为空数组）。'
+    '10. 即使只是在聊天，也要返回完整 JSON（actions 为空数组）；任何时候都不要返回空内容或纯空白。'
   ].join('\n');
 }
 function aiRender(){
@@ -2196,15 +2202,27 @@ function aiSend(text){
   var msgs = [{ role:'system', content: aiSystemPrompt() }];
   if(AI.summary) msgs.push({ role:'system', content:'【更早对话摘要】' + AI.summary });
   msgs = msgs.concat(history);
-  aiCall(msgs).then(function(content){
+  function tryOnce(round){
+    return aiCall(msgs).then(function(content){
+      var data = null, err = null;
+      try{
+        if(!String(content || '').trim()) throw new Error('empty');
+        data = aiParseJSON(content);
+      }catch(e){ err = e; }
+      if(data) return data;
+      if(round === 0){   // 空内容/格式错误 → 自动重试一次
+        AI.lastRaw = content;
+        var nudge = msgs.concat([{ role:'system', content:'你上一条没有返回有效的 JSON 对象。请重新只输出一个完整 JSON：{"reply":"...","questions":[],"actions":[]}' }]);
+        return aiCall(nudge).then(function(c2){
+          if(!String(c2 || '').trim()) throw new Error('empty again');
+          return aiParseJSON(c2);
+        });
+      }
+      throw err || new Error('bad');
+    });
+  }
+  tryOnce(0).then(function(data){
     AI.busy = false;
-    var data = null;
-    try{ data = aiParseJSON(content); }
-    catch(e){
-      AI.lastRaw = content;
-      AI.messages.push({ role:'assistant', content:'我这边没整理成结构，请换个说法或再说具体一点，我再来一次。' });
-      aiRender(); return;
-    }
     var reply = String(data.reply || '').trim();
     var qs = Array.isArray(data.questions) ? data.questions.filter(Boolean) : [];
     if(reply) AI.messages.push({ role:'assistant', content:reply });
@@ -2220,7 +2238,10 @@ function aiSend(text){
     aiMaybeCompress();
   }).catch(function(e){
     AI.busy = false;
-    var msg = 'AI 暂时不可用：' + (e && e.code === 'NO_KEY' ? '服务端还没配置 DeepSeek 密钥' : (e && e.message ? e.message : '网络异常'));
+    var msg;
+    if(e && e.code === 'NO_KEY') msg = 'AI 暂时不可用：服务端还没配置 DeepSeek 密钥';
+    else if(e && (e.message === 'empty again' || e.message === 'bad')) msg = '这次没能整理成结构，再说具体一点试试（比如补上时间和归属企划）。';
+    else msg = 'AI 暂时不可用：' + (e && e.message ? e.message : '网络异常');
     AI.messages.push({ role:'assistant', content:msg });
     aiRender();
   });
