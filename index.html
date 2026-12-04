@@ -1949,7 +1949,13 @@ function aiSystemPrompt(){
     '7. reply 要简短（不超过 60 字），不要罗列字段。',
     '8. 整个回复必须是【一个】JSON 对象，前后不要有任何解释文字；字符串内不要换行。',
     '9. 记录的名称/标题尽量保留用户原话用词，不要改写近义词（用户说“买登山鞋”就写“买登山鞋”）。',
-    '10. 即使只是在聊天，也要返回完整 JSON（actions 为空数组）；任何时候都不要返回空内容或纯空白。'
+    '10. 即使只是在聊天，也要返回完整 JSON（actions 为空数组）；任何时候都不要返回空白内容。',
+    '【示例】（日期请按当前日期实际换算，这里只示意格式）',
+    '用户：明天上午十点开周会，会议室A → {"reply":"已记下周会。","questions":[],"actions":[{"op":"create","kind":"events","fields":{"title":"周会","date":"YYYY-MM-DD","time":"10:00","note":"会议室A"}}]}',
+    '用户：给新疆旅行企划加个买登山鞋的待办，截止12月10号 → {"reply":"已整理成待办。","questions":[],"actions":[{"op":"create","kind":"tasks","fields":{"title":"买登山鞋","projectRef":1,"due":"YYYY-MM-DD"}}]}',
+    '用户：建个采购包叫露营装备，关联新疆旅行企划，帐篷500、睡袋300 → {"reply":"已整理成采购包。","questions":[],"actions":[{"op":"create","kind":"costs","fields":{"kind":"pack","name":"露营装备","projectRef":1,"items":[{"name":"帐篷","price":500},{"name":"睡袋","price":300}]}}]}',
+    '用户：把周会改到后天下午三点 → {"reply":"好的。","questions":[],"actions":[{"op":"update","recordRef":0,"fields":{"date":"YYYY-MM-DD","time":"15:00"}}]}',
+    '用户：随便聊聊，最近好忙 → {"reply":"辛苦啦，需要我帮你把待办理一理吗？","questions":[],"actions":[]}'
   ].join('\n');
 }
 function aiRender(){
@@ -1991,7 +1997,7 @@ function aiClose(){
 function aiCall(messages){
   return fetch(AI_ENDPOINT, {
     method:'POST', headers:{ 'Content-Type':'application/json' },
-    body: JSON.stringify({ messages: messages, temperature: 0.2, max_tokens: 1800, response_format: { type: 'json_object' } })
+    body: JSON.stringify({ messages: messages, temperature: 0.1, max_tokens: 1800, response_format: { type: 'json_object' } })
   }).then(function(r){
     return r.text().then(function(t){
       var data = null;
