@@ -75,7 +75,8 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .icon-btn:hover{background:#f0f2f6;color:var(--txt)}
 .icon-btn svg{width:17px;height:17px}
 /* ---------- 首页 ---------- */
-.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:20px 4px 4px;flex-wrap:wrap}
+.hero{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px 4px 4px;flex-wrap:wrap;position:relative}
+.hero>.habit-btn{margin-left:auto;align-self:flex-start}
 .hero .date{font-size:15px;color:var(--sub)}
 .hero .date b{display:block;font-size:26px;color:var(--txt);letter-spacing:.5px}
 .quick-adds{display:flex;gap:8px;flex-wrap:wrap}
@@ -211,6 +212,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .habit-btn{margin-left:auto;background:rgba(255,255,255,.75);border:1px solid var(--line);display:inline-flex;align-items:center;min-height:34px}
 .habit-dot{display:inline-flex;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#3aa76d;color:#fff;font-size:11px;align-items:center;justify-content:center}
 .habit-add{display:flex;gap:8px;width:100%;flex-wrap:wrap}
+@media(max-width:520px){.habit-add{flex-direction:column}.habit-add input,.habit-add .btn{width:100%}}
 .habit-entry{display:flex;flex-direction:column;gap:4px;cursor:pointer;padding:14px}
 .habit-entry b{font-size:15px}
 .habit-entry span{font-size:12.5px;color:var(--sub)}
@@ -230,8 +232,39 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .dcell.has{background:#e8f7ee;border:1px solid #3aa76d;color:#248252;font-weight:600}
 .dcell.has i{position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:#3aa76d}
 .dcell.today{outline:1px dashed var(--acc);outline-offset:-3px}
+/* ---------- 习惯/日历切换栏 ---------- */
+.subnav{display:inline-flex;gap:4px;padding:3px;background:#eef1f6;border-radius:11px;margin:8px 0 12px}
+.subnav-btn{display:inline-flex;align-items:center;padding:7px 16px;border-radius:9px;font-size:13.5px;color:var(--sub);background:transparent}
+.subnav-btn.on{background:var(--card);color:var(--txt);font-weight:600;box-shadow:0 1px 3px rgba(20,30,50,.08)}
+.cal-mini-nav{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:13px}
+.cal-mini-nav b{font-size:13px;color:var(--txt)}
+.cal-mini{padding:8px 10px 10px}
+.cal-mini .cal-cell{min-height:58px}
+@media(max-width:768px){
+  .subnav{width:100%;justify-content:stretch}
+  .subnav-btn{flex:1;justify-content:center}
+  .cal-mini{padding:6px}
+  .cal-mini .cal-cell{min-height:50px}
+  .cal-mini .cal-ev{display:none}
+}
 /* ---------- 灵感 ---------- */
-.idea-grid{gap:12px}
+.idea-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.icard{padding:0;overflow:hidden;cursor:pointer}
+.ithumb{position:relative;width:100%;aspect-ratio:1/1;background:#eef1f6;overflow:hidden;max-height:200px}
+.ithumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ithumb.ph{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#eef3fb,#e6ecf6)}
+.ithumb.ph span{font-size:26px;color:#9fb0c8;font-weight:700}
+.icount{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:2px 7px;border-radius:10px}
+.imeta{padding:9px 11px 11px}
+.imeta b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imeta .isub{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.album{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.album-cell{aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#0f1420;cursor:zoom-in}
+.album-cell img{width:100%;height:100%;object-fit:cover;display:block}
+.album-empty{padding:26px 12px;text-align:center;color:var(--sub);font-size:13px;background:#f7f9fc;border-radius:12px}
+@media(max-width:1200px){.idea-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.idea-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.idea-grid{grid-template-columns:repeat(2,1fr);gap:8px}.album{grid-template-columns:repeat(2,1fr)}}
 .idea-card{padding:0;overflow:hidden;cursor:pointer}
 .idea-card .item-title,.idea-card .idea-body,.idea-card .idea-link,.idea-card .row,.idea-card .ops{padding-left:12px;padding-right:12px}
 .idea-card .item-title{padding-top:10px}
@@ -250,7 +283,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .thumb-x{position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:1}
 .thumb-add{width:72px;height:72px;border:1px dashed #c9d2df;border-radius:10px;background:#fafbfd;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--sub);font-size:18px}
 .thumb-add span{font-size:11px;margin-top:2px}
-.idea-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+
 .idea-gallery img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;cursor:zoom-in}
 .idea-gallery img:only-child{grid-column:1/-1;aspect-ratio:auto;max-height:46vh;object-fit:contain;background:#0f1420}
 .idea-full{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.75;max-height:46vh;overflow:auto}
@@ -1188,10 +1221,10 @@ function renderHome(){
   var t = todayStr();
   var od = overdueTasks(), td = todayTasks(), wk = weekItems();
   var habitTodo = (state.store.habits || []).filter(function(h){ return !habitDone(h, t); }).length;
-  var html = '<div class="hero"><div class="date"><b>' + (parseD(t).getMonth()+1) + '月' + parseD(t).getDate() + '日 星期' + weekdayCN(t) + '</b>今天要处理 ' + (od.length + td.length) + ' 件事' +
-    '<button class="btn btn-sm habit-btn" data-act="nav" data-view="habit" style="margin-left:auto">' +
+  var html = '<div class="hero"><div class="date"><b>' + (parseD(t).getMonth()+1) + '月' + parseD(t).getDate() + '日 星期' + weekdayCN(t) + '</b>今天要处理 ' + (od.length + td.length) + ' 件事</div>' +
+    '<button class="btn btn-sm habit-btn" data-act="nav" data-view="habit">' +
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="margin-right:4px"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>' +
-    '习惯' + (habitTodo ? '<span class="habit-dot">' + habitTodo + '</span>' : '') + '</button></div>' +
+    '习惯' + (habitTodo ? '<span class="habit-dot">' + habitTodo + '</span>' : '') + '</button>' +
     '<div class="quick-adds">' +
     '<button class="btn" data-act="quick-add" data-tab="proj">' + ICONS.plus + '企划</button>' +
     '<button class="btn" data-act="quick-add" data-tab="event">' + ICONS.plus + '日程</button>' +
@@ -1234,35 +1267,27 @@ function projMiniCard(p){
     '</div>';
 }
 /* ---------- 日历 ---------- */
-function renderCal(){
-  var y = state.calY, m = state.calM;
+function ensureCalState(){
+  if(!state.calY){
+    var d0 = new Date();
+    state.calY = d0.getFullYear(); state.calM = d0.getMonth();
+    if(!state.selDate) state.selDate = todayStr();
+  }
+}
+function calGridHTML(y, m, act){
   var map = calendarMap(y, m);
   var firstDow = (new Date(y, m, 1).getDay() + 6) % 7;
   var daysInMonth = new Date(y, m + 1, 0).getDate();
   var t = todayStr();
-  var pend = pendingTasks();
-  var html = '<div class="cal-top">' +
-    '<button class="icon-btn" data-act="cal-prev">' + ICONS.back + '</button>' +
-    '<h2>' + y + ' 年 ' + (m + 1) + ' 月</h2>' +
-    '<button class="icon-btn" data-act="cal-next" style="transform:rotate(180deg)">' + ICONS.back + '</button>' +
-    '<button class="btn btn-sm" data-act="cal-today">今天</button>' +
-    '<button class="btn btn-primary btn-sm" data-act="quick-add" data-tab="event">' + ICONS.plus + '日程</button></div>';
-  if(pend.length){
-    html += '<div class="card" style="margin-bottom:14px;padding:10px 14px"><div class="row" style="flex-wrap:wrap;gap:8px">' +
-      '<span style="font-size:13px;color:var(--sub);font-weight:600">待安排 (' + pend.length + ')：</span>' +
-      pend.map(function(x){ return '<button class="chip chip-blue" data-act="edit-task" data-id="' + x.id + '" style="cursor:pointer">' + esc(x.title) + ' · 设时间</button>'; }).join('') +
-      '</div></div>';
-  }
-  html += '<div class="cal-wrap"><div class="cal-grid"><div class="cal-week">' +
+  var html = '<div class="cal-grid"><div class="cal-week">' +
     ['一','二','三','四','五','六','日'].map(function(w){ return '<div>' + w + '</div>'; }).join('') + '</div><div class="cal-body">';
-  var i, d;
-  for(i = 0; i < firstDow; i++) html += '<div class="cal-cell dim"></div>';
+  for(var i = 0; i < firstDow; i++) html += '<div class="cal-cell dim"></div>';
   for(i = 1; i <= daysInMonth; i++){
-    d = y + '-' + pad(m + 1) + '-' + pad(i);
+    var d = y + '-' + pad(m + 1) + '-' + pad(i);
     var items = (map[d] || []).slice(0, 3);
     var more = (map[d] || []).length - items.length;
     var cls = 'cal-cell' + (d === t ? ' today' : '') + (d === state.selDate ? ' sel' : '');
-    html += '<div class="' + cls + '" data-act="cal-day" data-date="' + d + '"><span class="d">' + i + '</span>';
+    html += '<div class="' + cls + '" data-act="' + (act || 'cal-day') + '" data-date="' + d + '"><span class="d">' + i + '</span>';
     html += '<div class="cal-evs">';
     items.forEach(function(it){
       var od = it.type === 'task' && isOverdueTask(it.ref);
@@ -1279,7 +1304,33 @@ function renderCal(){
     html += '<div class="dots">' + (map[d] || []).slice(0, 4).map(function(){ return '<i></i>'; }).join('') + '</div>';
     html += '</div>';
   }
-  html += '</div></div><div class="day-panel card" id="day-panel"></div></div>';
+  return html + '</div></div>';
+}
+function subnavHTML(active){
+  return '<div class="subnav">' +
+    '<button class="subnav-btn' + (active === 'habit' ? ' on' : '') + '" data-act="nav" data-view="habit">' +
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="margin-right:5px"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>习惯</button>' +
+    '<button class="subnav-btn' + (active === 'cal' ? ' on' : '') + '" data-act="nav" data-view="cal">' +
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="margin-right:5px"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>日历</button>' +
+    '</div>';
+}
+function renderCal(){
+  ensureCalState();
+  var y = state.calY, m = state.calM;
+  var pend = pendingTasks();
+  var html = subnavHTML('cal') + '<div class="cal-top">' +
+    '<button class="icon-btn" data-act="cal-prev">' + ICONS.back + '</button>' +
+    '<h2>' + y + ' 年 ' + (m + 1) + ' 月</h2>' +
+    '<button class="icon-btn" data-act="cal-next" style="transform:rotate(180deg)">' + ICONS.back + '</button>' +
+    '<button class="btn btn-sm" data-act="cal-today">今天</button>' +
+    '<button class="btn btn-primary btn-sm" data-act="quick-add" data-tab="event">' + ICONS.plus + '日程</button></div>';
+  if(pend.length){
+    html += '<div class="card" style="margin-bottom:14px;padding:10px 14px"><div class="row" style="flex-wrap:wrap;gap:8px">' +
+      '<span style="font-size:13px;color:var(--sub);font-weight:600">待安排 (' + pend.length + ')：</span>' +
+      pend.map(function(x){ return '<button class="chip chip-blue" data-act="edit-task" data-id="' + x.id + '" style="cursor:pointer">' + esc(x.title) + ' · 设时间</button>'; }).join('') +
+      '</div></div>';
+  }
+  html += '<div class="cal-wrap">' + calGridHTML(y, m, 'cal-day') + '<div class="day-panel card" id="day-panel"></div></div>';
   $('view-cal').innerHTML = html;
   renderDayPanel();
 }
@@ -1461,23 +1512,18 @@ function ideaProjectName(i){
 }
 function ideaCardHTML(i){
   var imgs = ideaImages(i), tags = ideaTags(i), pj = ideaProjectName(i);
-  var cover = imgs.length
-    ? '<div class="idea-cover"><img src="' + esc(imgs[0]) + '" alt="">' + (imgs.length > 1 ? '<span class="idea-cnt">' + imgs.length + ' 张</span>' : '') + '</div>'
-    : '';
-  var body = i.title ? '<div class="item-title" style="font-weight:700">' + esc(i.title) + '</div>' : '';
-  if(i.content) body += '<div class="idea-body">' + esc(i.content) + '</div>';
-  var link = i.link || extractLink(i.content);
-  if(link) body += '<div class="idea-link">' + esc(link) + '</div>';
-  var ops = '<button class="btn btn-sm" data-act="idea-to-event" data-id="' + i.id + '">转日历</button>';
-  if(i.ideaState === '已转日程') ops = '<span class="chip chip-green">已转日程</span>' + ops;
-  return '<div class="card idea-card' + (imgs.length ? ' has-img' : '') + '" data-act="idea-open" data-id="' + i.id + '">' +
-    cover + body +
-    '<div class="row" style="gap:6px;flex-wrap:wrap">' +
+  var title = i.title || String(i.content || '').split('\n')[0].slice(0, 20) || '未命名灵感';
+  var thumb = imgs.length
+    ? '<div class="ithumb"><img src="' + esc(imgs[0]) + '" alt="">' +
+      (imgs.length > 1 ? '<span class="icount">' + imgs.length + '</span>' : '') + '</div>'
+    : '<div class="ithumb ph"><span>' + esc(title.slice(0, 1)) + '</span></div>';
+  return '<div class="card icard" data-act="idea-open" data-id="' + i.id + '">' +
+    thumb +
+    '<div class="imeta"><b>' + esc(title) + '</b>' +
+    '<div class="isub">' +
     (pj ? '<span class="chip chip-teal">' + esc(pj) + '</span>' : '') +
-    tags.map(function(t){ return '<span class="chip chip-gray" data-act="idea-tag" data-tag="' + esc(t) + '"># ' + esc(t) + '</span>'; }).join('') +
-    '<span style="flex:1"></span>' +
-    '<button class="icon-btn" data-act="idea-del" data-id="' + i.id + '">' + ICONS.trash + '</button></div>' +
-    '<div class="ops" data-stop="1">' + ops + '</div></div>';
+    tags.slice(0, 2).map(function(t){ return '<span class="chip chip-gray">#' + esc(t) + '</span>'; }).join('') +
+    '</div></div></div>';
 }
 function renderInbox(){
   var ideas = (state.store.ideas || []).slice().reverse();
@@ -1513,7 +1559,7 @@ function renderInbox(){
   if(!ideas.length){
     html += '<div class="empty">' + (state.ideaTag ? '这个标签下还没有灵感' : '灵感收集箱是空的，随手记点什么吧') + '</div>';
   } else {
-    html += '<div class="grid3 idea-grid">' + ideas.map(ideaCardHTML).join('') + '</div>';
+    html += '<div class="idea-grid">' + ideas.map(ideaCardHTML).join('') + '</div>';
   }
   $('view-inbox').innerHTML = html;
 }
@@ -1522,19 +1568,45 @@ function openIdeaModal(id){
   if(!i) return;
   var imgs = ideaImages(i), tags = ideaTags(i), pj = ideaProjectName(i);
   var link = i.link || extractLink(i.content);
-  openModal('<h3>' + esc(i.title || '灵感详情') + '</h3>' +
-    (imgs.length ? '<div class="idea-gallery">' + imgs.map(function(src, idx){
-      return '<img src="' + esc(src) + '" data-act="idea-img-view" data-id="' + i.id + '" data-idx="' + idx + '">';
-    }).join('') + '</div>' : '') +
-    (i.content ? '<div class="idea-full">' + esc(i.content) + '</div>' : '') +
-    (link ? '<div class="idea-link" style="margin-top:8px">' + esc(link) + '</div>' : '') +
+  var album = imgs.length
+    ? '<div class="album">' + imgs.map(function(src, idx){
+        return '<div class="album-cell" data-act="idea-img-view" data-id="' + i.id + '" data-idx="' + idx + '">' +
+          '<img src="' + esc(src) + '" alt=""></div>';
+      }).join('') + '</div>'
+    : '<div class="album-empty">还没有照片，点「编辑」可以补充</div>';
+  openModal('<h3>' + esc(i.title || '灵感相册') + '</h3>' +
+    album +
+    (i.content ? '<div class="idea-full" style="margin-top:12px">' + esc(i.content) + '</div>' : '') +
+    (link ? '<div class="idea-link" style="margin-top:6px">' + esc(link) + '</div>' : '') +
     '<div class="item-sub" style="margin-top:10px">' +
-    (pj ? '<span class="chip chip-teal">' + esc(pj) + '</span>' : '') +
+    (pj ? '<span class="chip chip-teal">' + esc(pj) + '</span>' : '<span class="chip chip-gray">未关联企划</span>') +
     tags.map(function(t){ return '<span class="chip chip-gray"># ' + esc(t) + '</span>'; }).join('') +
-    '<span class="chip chip-gray">' + (i.ideaState || '未整理') + '</span>' +
     '<span class="chip chip-gray">' + fmtCN(i.created) + '</span></div>' +
     '<div class="m-ops"><button class="btn" data-act="overlay-close">关闭</button>' +
-    '<button class="btn btn-primary" data-act="idea-to-event" data-id="' + i.id + '">转日历</button></div>');
+    '<button class="btn" data-act="idea-del" data-id="' + i.id + '">删除</button>' +
+    '<button class="btn btn-primary" data-act="idea-edit" data-id="' + i.id + '">编辑</button></div>');
+}
+function openIdeaEdit(id){
+  var i = (state.store.ideas || []).filter(function(x){ return x.id === id; })[0];
+  if(!i) return;
+  state.ideaEditId = id;
+  state.ideaEditImgs = ideaImages(i).slice();
+  var projSel = '<option value="">不关联企划</option>' + state.store.projects.filter(function(p){ return !p.archived; })
+    .map(function(p){ return '<option value="' + p.id + '"' + (i.projectId === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
+  openModal('<h3>编辑灵感</h3>' +
+    '<form data-form="idea-edit" id="form-idea-edit">' +
+    '<input type="hidden" data-field="id" value="' + i.id + '">' +
+    '<label>标题</label><input data-field="title" value="' + esc(i.title || '') + '">' +
+    '<label>标签</label><input data-field="tag" placeholder="多个用逗号分隔" value="' + esc(i.tag || '') + '">' +
+    '<label>内容</label><textarea data-field="content" style="min-height:110px">' + esc(i.content || '') + '</textarea>' +
+    '<label>关联企划</label><select data-field="projectId">' + projSel + '</select>' +
+    '<label style="margin-top:12px">照片（最多 6 张）</label>' +
+    '<div class="idea-imgs" id="idea-edit-imgs">' + (state.ideaEditImgs || []).map(function(src, idx){
+      return '<div class="thumb"><img src="' + esc(src) + '"><button type="button" class="thumb-x" data-act="idea-edit-img-del" data-idx="' + idx + '">×</button></div>';
+    }).join('') + '<button type="button" class="thumb-add" data-act="idea-edit-img-add">+<span>照片</span></button></div>' +
+    '<input type="file" id="idea-edit-file" accept="image/*" multiple style="display:none">' +
+    '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
+    '<button class="btn btn-primary" type="submit" form="form-idea-edit">保存</button></div>');
 }
 function ideaImageView(src){
   var box = document.createElement('div');
@@ -2071,6 +2143,7 @@ function diaryOf(date){
   return (state.store.diaries || []).filter(function(d){ return d.date === date; })[0] || null;
 }
 function renderHabit(){
+  ensureCalState();
   var hs = state.store.habits || [];
   var today = todayStr();
   var todo = hs.filter(function(h){ return !habitDone(h, today); });
@@ -2078,7 +2151,16 @@ function renderHabit(){
   var diaries = state.store.diaries || [];
   var todayDiary = diaryOf(today);
 
-  var html = '<div class="proj-toolbar"><form data-form="habit-add" id="form-habit-add" class="habit-add">' +
+  var cy = state.calY, cm = state.calM;
+  var html = subnavHTML('habit');
+  // 日历板块前移：先日历，再习惯
+  html += '<div class="sec" style="margin-top:6px"><div class="sec-h">日历' +
+    '<span class="cal-mini-nav"><button class="icon-btn" data-act="cal-prev">' + ICONS.back + '</button>' +
+    '<b>' + cy + ' 年 ' + (cm + 1) + ' 月</b>' +
+    '<button class="icon-btn" data-act="cal-next" style="transform:rotate(180deg)">' + ICONS.back + '</button></span></div>' +
+    '<div class="card cal-mini">' + calGridHTML(cy, cm, 'habit-cal-day') + '</div></div>';
+
+  html += '<div class="proj-toolbar"><form data-form="habit-add" id="form-habit-add" class="habit-add">' +
     '<input data-field="name" placeholder="新习惯名称（如 早睡 / 背单词）" style="flex:1;min-width:140px">' +
     '<button class="btn btn-primary" type="submit">' + ICONS.plus + '添加习惯</button></form></div>';
 
@@ -2812,6 +2894,21 @@ function handleAction(act, el){
         if(p8){ p8.goals = p8.goals.filter(function(g){ return g.id !== id; }); saveStore(); refreshAll(); }
       });
       break;
+    case 'habit-cal-day': {
+      var dd = el.getAttribute('data-date');
+      state.selDate = dd;
+      var its = dayItems(dd);
+      openModal('<h3>' + fmtCN(dd) + ' 星期' + weekdayCN(dd) + '</h3>' +
+        (its.length ? its.map(function(it){
+          if(it.type === 'task') return taskRow(it.ref, { showProj:true, ops:false });
+          if(it.type === 'event') return eventRow(it.ref);
+          var trp = it.ref, tag = it.node === 'end' ? '回程' : (it.node === 'start' ? '出发' : '出行');
+          return '<div class="item-row"><span class="chip chip-teal">' + tag + '</span>' +
+            '<div class="item-title" style="flex:1">' + esc(trp.dest) + '</div></div>';
+        }).join('') : '<div class="empty">这天没有安排</div>') +
+        '<div class="m-ops"><button class="btn btn-primary" data-act="overlay-close">关闭</button></div>');
+      break;
+    }
     case 'habit-toggle': {
       var hg = (st.habits || []).filter(function(x){ return x.id === id; })[0];
       if(hg){
@@ -2852,12 +2949,14 @@ function handleAction(act, el){
       if(hid) hid.value = el.getAttribute('data-val');
       break;
     }
-    case 'idea-to-event':
-      { var i3 = st.ideas.filter(function(x){ return x.id === id; })[0]; if(!i3) break;
-        openEventModal(null, {title:i3.title || (i3.content || '').slice(0, 30), date:''});
-        openEventModal._fromIdea = i3.id;
-      }
+    case 'idea-edit': openIdeaEdit(id); break;
+    case 'idea-edit-img-add': { var ef = $('idea-edit-file'); if(ef) ef.click(); break; }
+    case 'idea-edit-img-del': {
+      var ei = Number(el.getAttribute('data-idx'));
+      state.ideaEditImgs = (state.ideaEditImgs || []).filter(function(_, k){ return k !== ei; });
+      openIdeaEdit(state.ideaEditId);
       break;
+    }
     case 'idea-open': if(!el.hasAttribute('data-stop')) openIdeaModal(id); break;
     case 'idea-tag': state.ideaTag = (el.getAttribute('data-tag') || ''); refreshAll(); break;
     case 'idea-img-add': { var fi = $('idea-file'); if(fi) fi.click(); break; }
@@ -3069,6 +3168,22 @@ function handleSubmit(form){
     gp.goals.push({id:uid(), name:gname, type:fv(form, 'type') || '勾选',
       count:Math.max(1, num(fv(form, 'count')) || 1), cur:0, due:fv(form, 'due'), done:false});
     saveStore(); closeModal(); refreshAll();
+  } else if(kind === 'idea-edit'){
+    var eid = fv(form, 'id');
+    var ei0 = (state.store.ideas || []).filter(function(x){ return x.id === eid; })[0];
+    if(!ei0) return;
+    var eTitle = fv(form, 'title').trim();
+    var eBody = fv(form, 'content').replace(/\r/g, '');
+    var eImgs = (state.ideaEditImgs || []).slice();
+    if(!eTitle && !eBody && !eImgs.length){ showToast('标题、内容、图片至少留一项'); return; }
+    ei0.title = eTitle;
+    ei0.tag = fv(form, 'tag').trim();
+    ei0.content = eBody;
+    ei0.link = extractLink(eBody);
+    ei0.projectId = fv(form, 'projectId') || '';
+    ei0.images = eImgs;
+    state.ideaEditId = null; state.ideaEditImgs = [];
+    saveStore(); closeModal(); refreshAll(); showToast('已保存');
   } else if(kind === 'habit-add'){
     var hn = fv(form, 'name').trim();
     if(!hn){ showToast('请填写习惯名称'); return; }
@@ -3306,18 +3421,20 @@ function bindEvents(){
     if(f.getAttribute && f.getAttribute('data-form')){ e.preventDefault(); handleSubmit(f); }
   });
   document.addEventListener('change', function(e){
-    if(e.target && e.target.id === 'idea-file'){
+    if(e.target && (e.target.id === 'idea-file' || e.target.id === 'idea-edit-file')){
+      var isEdit = e.target.id === 'idea-edit-file';
       var files = Array.prototype.slice.call(e.target.files || []);
       e.target.value = '';
       if(!files.length) return;
-      state.ideaImgs = state.ideaImgs || [];
-      var room = 6 - state.ideaImgs.length;
+      var target = isEdit ? 'ideaEditImgs' : 'ideaImgs';
+      state[target] = state[target] || [];
+      var room = 6 - state[target].length;
       if(room <= 0){ showToast('最多 6 张照片'); return; }
       files.slice(0, room).forEach(function(f){
         compressImage(f, function(src){
           if(!src) return;
-          state.ideaImgs.push(src);
-          refreshAll();
+          state[target].push(src);
+          if(isEdit && state.ideaEditId) openIdeaEdit(state.ideaEditId); else refreshAll();
         });
       });
     }
