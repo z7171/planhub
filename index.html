@@ -1221,15 +1221,15 @@ function renderHome(){
   var t = todayStr();
   var od = overdueTasks(), td = todayTasks(), wk = weekItems();
   var habitTodo = (state.store.habits || []).filter(function(h){ return !habitDone(h, t); }).length;
-  var html = '<div class="hero"><div class="date"><b>' + (parseD(t).getMonth()+1) + '月' + parseD(t).getDate() + '日 星期' + weekdayCN(t) + '</b>今天要处理 ' + (od.length + td.length) + ' 件事</div>' +
-    '<button class="btn btn-sm habit-btn" data-act="nav" data-view="habit">' +
+  var habitBtn = '<button class="btn btn-sm habit-btn" data-act="nav" data-view="habit">' +
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="margin-right:4px"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>' +
-    '习惯' + (habitTodo ? '<span class="habit-dot">' + habitTodo + '</span>' : '') + '</button>' +
+    '习惯' + (habitTodo ? '<span class="habit-dot">' + habitTodo + '</span>' : '') + '</button>';
+  var html = '<div class="hero"><div class="date"><b>' + (parseD(t).getMonth()+1) + '月' + parseD(t).getDate() + '日 星期' + weekdayCN(t) + '</b>今天要处理 ' + (od.length + td.length) + ' 件事</div>' +
     '<div class="quick-adds">' +
     '<button class="btn" data-act="quick-add" data-tab="proj">' + ICONS.plus + '企划</button>' +
     '<button class="btn" data-act="quick-add" data-tab="event">' + ICONS.plus + '日程</button>' +
     '<button class="btn" data-act="quick-add" data-tab="task">' + ICONS.plus + '清单事项</button>' +
-    '<button class="btn" data-act="quick-add" data-tab="idea">' + ICONS.plus + '灵感</button></div></div>';
+    '<button class="btn" data-act="quick-add" data-tab="idea">' + ICONS.plus + '灵感</button></div>' + habitBtn + '</div>';
   var todayList = od.concat(td);
   html += '<div class="sec"><div class="sec-h">今日要处理<span class="cnt">' + todayList.length + '</span></div><div class="card" id="home-today">' +
     (todayList.length ? todayList.map(function(x){ return taskRow(x, {showProj:true}); }).join('') :
