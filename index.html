@@ -734,14 +734,6 @@ function toServer(kind, rec){
     weather: rec.weather || '', mood: rec.mood || '', content: rec.content || '',
     deleted: !!rec.deleted, updated_at: upd
   };
-  if(kind === 'habits') return {
-    id: r.id, name: r.name || '', records: (r.records && typeof r.records === 'object') ? r.records : {},
-    created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
-  };
-  if(kind === 'diaries') return {
-    id: r.id, date: r.date || '', weather: r.weather || '', mood: r.mood || '',
-    content: r.content || '', created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
-  };
   if(kind === 'costs') return {
     id: rec.id, user_id: state.uid, kind: rec.kind || 'pack',
     name: rec.name || '(未命名)', amount: Number(rec.amount) || 0,
@@ -801,6 +793,14 @@ function fromServer(kind, r){
     items: Array.isArray(r.items) ? r.items : [],
     date: r.date || '', note: r.note || '',
     created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
+  };
+  if(kind === 'habits') return {
+    id: r.id, name: r.name || '', records: (r.records && typeof r.records === 'object') ? r.records : {},
+    created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
+  };
+  if(kind === 'diaries') return {
+    id: r.id, date: r.date || '', weather: r.weather || '', mood: r.mood || '',
+    content: r.content || '', created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
   };
   var src = Array.isArray(r.source_of) && r.source_of.length ? String(r.source_of[0]).split(':') : [];
   return {
