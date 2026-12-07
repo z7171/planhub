@@ -193,6 +193,15 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .cost-form input[type="date"]{min-width:150px}
 @media(max-width:768px){#view-budget .grid4{grid-template-columns:1fr 1fr}.bstat{padding:10px 12px}.bstat b{font-size:17px}}
 @media(max-width:768px){#view-home .grid4,#view-projects .grid4,#view-trips .grid4{grid-template-columns:repeat(2,1fr);gap:10px}}
+@media(max-width:520px){
+  .topbar{gap:6px;padding-left:14px;padding-right:10px}
+  .topbar h1{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sync-chip{padding:4px 6px}
+  .sync-chip #sync-label{display:none}
+  #top-add span{display:none}
+  #top-add{padding:0 10px;min-width:44px}
+  .topbar .icon-btn{width:36px;height:36px}
+}
 @media(max-width:768px){#view-home .proj-card,#view-projects .proj-card{padding:10px 12px}}
 @media(max-width:520px){.cost-form input,.cost-form select{flex:1 1 45%!important;min-width:0}.cost-form input[type="date"]{flex:1 1 100%!important;min-width:0}.cost-form .btn{flex:1 1 100%}}
 @media(max-width:520px){.cmp-cards{grid-template-columns:repeat(3,1fr);gap:6px}.cmp-card{padding:8px}.cmp-card span{font-size:10.5px}.cmp-card b{font-size:14px}.cmp-card em{font-size:10.5px}.cmp-card .btn{min-height:30px;font-size:11.5px;padding:0}.cmp-row{flex-wrap:wrap}.cmp-row .du,.cmp-row .mo{min-width:auto}}
