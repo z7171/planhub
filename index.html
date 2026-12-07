@@ -2151,18 +2151,16 @@ function renderHabit(){
   var diaries = state.store.diaries || [];
   var todayDiary = diaryOf(today);
 
-  var cy = state.calY, cm = state.calM;
   var html = subnavHTML('habit');
-  // 日历板块前移：先日历，再习惯
-  html += '<div class="sec" style="margin-top:6px"><div class="sec-h">日历' +
-    '<span class="cal-mini-nav"><button class="icon-btn" data-act="cal-prev">' + ICONS.back + '</button>' +
-    '<b>' + cy + ' 年 ' + (cm + 1) + ' 月</b>' +
-    '<button class="icon-btn" data-act="cal-next" style="transform:rotate(180deg)">' + ICONS.back + '</button></span></div>' +
-    '<div class="card cal-mini">' + calGridHTML(cy, cm, 'habit-cal-day') + '</div></div>';
-
   html += '<div class="proj-toolbar"><form data-form="habit-add" id="form-habit-add" class="habit-add">' +
     '<input data-field="name" placeholder="新习惯名称（如 早睡 / 背单词）" style="flex:1;min-width:140px">' +
     '<button class="btn btn-primary" type="submit">' + ICONS.plus + '添加习惯</button></form></div>';
+
+  html += '<div class="sec"><div class="sec-h">日记<span class="cnt">' + diaries.length + ' 篇</span></div><div class="grid2">' +
+    '<div class="card habit-entry" data-act="diary-new"><b>' + (todayDiary ? '今天已写 · 继续写' : '写日记') + '</b>' +
+    '<span>' + (todayDiary ? (esc(todayDiary.weather || '') + ' ' + esc(todayDiary.mood || '')) : '记录天气与心情，可补写往日') + '</span></div>' +
+    '<div class="card habit-entry" data-act="diary-book"><b>日记本</b><span>按日历查看所有日记</span></div>' +
+    '</div></div>';
 
   html += '<div class="sec"><div class="sec-h">每日提醒<span class="cnt">' + todo.length + ' 项待完成</span></div>' +
     (hs.length ? '<div class="card">' + hs.map(function(h){
@@ -2187,12 +2185,6 @@ function renderHabit(){
           '<button class="btn btn-sm" data-act="habit-makeup" data-id="' + h.id + '">补昨天</button></div>';
       }).join('') + '</div></div>';
   }
-
-  html += '<div class="sec"><div class="sec-h">日记<span class="cnt">' + diaries.length + ' 篇</span></div><div class="grid2">' +
-    '<div class="card habit-entry" data-act="diary-new"><b>' + (todayDiary ? '今天已写 · 继续写' : '写日记') + '</b>' +
-    '<span>' + (todayDiary ? (esc(todayDiary.weather || '') + ' ' + esc(todayDiary.mood || '')) : '记录天气与心情，可补写往日') + '</span></div>' +
-    '<div class="card habit-entry" data-act="diary-book"><b>日记本</b><span>按日历查看所有日记</span></div>' +
-    '</div></div>';
 
   $('view-habit').innerHTML = html;
 }
