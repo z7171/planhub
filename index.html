@@ -1606,7 +1606,7 @@ function openIdeaEdit(id){
     }).join('') + '<button type="button" class="thumb-add" data-act="idea-edit-img-add">+<span>照片</span></button></div>' +
     '<input type="file" id="idea-edit-file" accept="image/*" multiple style="display:none">' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
-    '<button class="btn btn-primary" type="submit" form="form-idea-edit">保存</button></div>');
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-idea-edit">保存</button></div>');
 }
 function ideaImageView(src){
   var box = document.createElement('div');
@@ -1937,7 +1937,7 @@ function openNodeForm(tripId, nodeId){
     '<div id="scheme-rows">' + schemes.map(schemeRowHTML).join('') + '</div>' +
     '<button type="button" class="btn btn-sm" data-act="scheme-add" style="width:100%;margin-top:6px">' + ICONS.plus + '再加一套方案</button>' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
-    '<button class="btn btn-primary" type="submit" form="form-node">保存</button></div>');
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-node">保存</button></div>');
   applyNodeTypeUI(type);
 }
 
@@ -2098,7 +2098,7 @@ function openPackEdit(id){
     '<button type="button" class="btn btn-sm" data-act="pack-item-add" style="width:100%">' + ICONS.plus + '添加物品</button>' +
     '<div class="pack-total">合计<b id="pack-total">' + money(packTotal(c)) + '</b></div>' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
-    '<button class="btn btn-primary" type="submit" form="form-pack">保存</button></div>');
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-pack">保存</button></div>');
   packModalTotal();
 }
 function openCostForm(id){
@@ -2114,7 +2114,7 @@ function openCostForm(id){
     '<label>日期</label><input type="date" data-field="date" value="' + esc(c.date || '') + '">' +
     '<label>备注</label><input data-field="note" value="' + esc(c.note || '') + '">' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
-    '<button class="btn btn-primary" type="submit" form="form-cost-edit">保存</button></div>');
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-cost-edit">保存</button></div>');
 }
 
 /* ---------- 习惯 & 日记 ---------- */
@@ -2208,7 +2208,7 @@ function openDiaryEditor(date){
     '<input type="hidden" data-field="mood" value="' + esc(d0.mood || '') + '"></div>' +
     '<label style="margin-top:10px">今天发生了什么</label><textarea data-field="content" style="min-height:120px" placeholder="随手写几句…">' + esc(d0.content || '') + '</textarea>' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
-    '<button class="btn btn-primary" type="submit" form="form-diary">保存日记</button></div>');
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-diary">保存日记</button></div>');
 }
 function openDiaryBook(){
   var y = state.diaryY, m = state.diaryM;
@@ -2712,7 +2712,7 @@ function openQuickAdd(tab, preset){
   }
   openModal('<h3>快速新增</h3>' + tabs + body +
     '<div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
-    '<button class="btn btn-primary" type="submit" form="' + (tab === 'proj' ? 'form-proj' : tab === 'event' ? 'form-event' : tab === 'task' ? 'form-task' : 'form-idea-modal') + '">保存</button></div>');
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="' + (tab === 'proj' ? 'form-proj' : tab === 'event' ? 'form-event' : tab === 'task' ? 'form-task' : 'form-idea-modal') + '">保存</button></div>');
 }
 function openProjectModal(p){
   p = p || {};
@@ -2728,7 +2728,7 @@ function openProjectModal(p){
     '<label>简介</label><textarea data-field="desc">' + esc(p.desc || '') + '</textarea>' +
     '<label class="row" style="margin-top:10px;font-size:14px;color:var(--txt)"><input type="checkbox" data-field="longterm" style="width:18px;height:18px"' + (p.longterm ? ' checked' : '') + '>长期计划</label>' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
-    '<button class="btn btn-primary" type="submit" form="form-proj-edit">保存</button></div>');
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-proj-edit">保存</button></div>');
 }
 function openTaskModal(t, preset){
   var editing = !!t;
@@ -2748,7 +2748,7 @@ function openTaskModal(t, preset){
     '<label class="row" style="margin-top:10px;font-size:14px;color:var(--txt)"><input type="checkbox" data-field="milestone" style="width:18px;height:18px"' + (t.milestone ? ' checked' : '') + '>设为关键节点</label>' +
     '<label>备注</label><input data-field="note" value="' + esc(t.note || preset.note || '') + '">' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
-    '<button class="btn btn-primary" type="submit" form="form-task-edit">保存</button></div>');
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-task-edit">保存</button></div>');
 }
 function openEventModal(e, preset){
   e = e || {};
@@ -2764,7 +2764,7 @@ function openEventModal(e, preset){
     '<label>归属企划</label><select data-field="projectId">' + projSel + '</select>' +
     '<label>备注</label><input data-field="note" value="' + esc(e.note || '') + '">' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
-    '<button class="btn btn-primary" type="submit" form="form-event-edit">保存</button></div>');
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-event-edit">保存</button></div>');
 }
 
 /* ================= 事件处理（统一入口，渲染函数之间禁止互调） ================= */
@@ -2849,7 +2849,7 @@ function handleAction(act, el){
           '<div class="grid2"><div><label>类型</label><select data-field="type">' + selOpts(['勾选','数量','文字'], '勾选') + '</select></div>' +
           '<div><label>目标数量（数量型填）</label><input type="number" data-field="count" placeholder="如 12"></div></div>' +
           '<label>目标时间</label><input type="date" data-field="due"></form>' +
-          '<div class="m-ops"><button class="btn" data-act="overlay-close">取消</button><button class="btn btn-primary" type="submit" form="form-goal">保存</button></div>');
+          '<div class="m-ops"><button class="btn" data-act="overlay-close">取消</button><button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-goal">保存</button></div>');
       }
       break;
     case 'goal-done':
@@ -3096,6 +3096,7 @@ function handleSubmit(form){
       if(i5){ i5.ideaState = '已转清单'; i5.refType = 'task'; i5.refId = tid || st.tasks[st.tasks.length-1].id; }
       openTaskModal._fromIdea = null; closeModal();
     }
+    if(form.getAttribute('data-keep') !== '1') closeModal();   // 编辑事项后同样自动关闭弹窗
     saveStore(); refreshAll();
   } else if(kind === 'event' || kind === 'event-edit'){
     var et = fv(form, 'title');
@@ -3398,6 +3399,33 @@ function bindEvents(){
     var f = e.target;
     if(f.getAttribute && f.getAttribute('data-form')){ e.preventDefault(); handleSubmit(f); }
   });
+
+  // 弹窗「保存」：点按即显式提交（不依赖浏览器对“按钮在 form 外”的隐式提交）。
+  // pointerdown 先收起键盘，避免手机上第一下点击被键盘收起动作吞掉。
+  function modalSave(btn){
+    var now = Date.now();
+    if(now - (state.lastSaveTap || 0) < 500) return;   // 防抖：pointerdown + click 只提交一次
+    state.lastSaveTap = now;
+    var fid = btn.getAttribute('data-form');
+    var form = fid ? document.getElementById(fid) : (btn.closest ? btn.closest('form') : null);
+    if(!form) return;
+    var ae = document.activeElement;
+    if(ae && ae.blur) ae.blur();                        // 先收键盘，弹窗位置稳定后再提交
+    if(form.requestSubmit){ form.requestSubmit(); }
+    else { form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
+  }
+  document.addEventListener('pointerdown', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('[data-act="modal-save"]') : null;
+    if(!b) return;
+    if(e.cancelable) e.preventDefault();
+    modalSave(b);
+  }, true);
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('[data-act="modal-save"]') : null;
+    if(!b) return;
+    if(e.cancelable) e.preventDefault();
+    modalSave(b);
+  }, true);
   document.addEventListener('change', function(e){
     if(e.target && (e.target.id === 'idea-file' || e.target.id === 'idea-edit-file')){
       var isEdit = e.target.id === 'idea-edit-file';
