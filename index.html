@@ -3436,6 +3436,10 @@ function startApp(){
   if(!Array.isArray(state.store.costs)) state.store.costs = [];
   if(!Array.isArray(state.store.habits)) state.store.habits = [];
   if(!Array.isArray(state.store.diaries)) state.store.diaries = [];
+  // 防御：丢弃结构异常的本地记录（历史上习惯/日记曾被按灵感结构解析）。
+  // 这类脏记录若被当成「本地有改动」推上云端，会用空 records 覆盖真实打卡。
+  state.store.habits = state.store.habits.filter(function(h){ return h && typeof h.name === 'string'; });
+  state.store.diaries = state.store.diaries.filter(function(d){ return d && typeof d.date === 'string'; });
   purgeDemo();   // 清掉历史示例数据：找不到真实数据就保持空工作台
   // 旧数据兼容：节点类型「景点」已并入「活动」
   (state.store.trips || []).forEach(function(tr){
