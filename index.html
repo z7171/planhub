@@ -2147,7 +2147,6 @@ function renderHabit(){
   var hs = state.store.habits || [];
   var today = todayStr();
   var todo = hs.filter(function(h){ return !habitDone(h, today); });
-  var expired = hs.filter(habitExpired);
   var diaries = state.store.diaries || [];
   var todayDiary = diaryOf(today);
 
@@ -2172,19 +2171,6 @@ function renderHabit(){
         '<span class="chip chip-gray">连续 ' + habitStreak(h) + ' 天</span>' +
         (habitExpired(h) ? '<span class="chip chip-red">已中断</span>' : '') + '</div></div></div>';
     }).join('') + '</div>' : '<div class="empty">还没有习惯，上面输入一个名称就能开始打卡</div>') + '</div>';
-
-  if(expired.length){
-    html += '<div class="sec"><div class="sec-h">过期的习惯<span class="cnt">' + expired.length + '</span></div><div class="card">' +
-      expired.map(function(h){
-        var last = habitLastDone(h);
-        var gap = last ? Math.round((parseD(today) - parseD(last)) / 86400000) : 0;
-        return '<div class="item-row"><div class="item-main" style="flex:1;min-width:0">' +
-          '<div class="item-title">' + esc(h.name) + '</div>' +
-          '<div class="item-sub"><span class="chip chip-red">' + (last ? ('已 ' + gap + ' 天没完成') : '从未打卡') + '</span>' +
-          '<span class="chip chip-gray">累计 ' + habitTotal(h) + ' 次</span></div></div>' +
-          '<button class="btn btn-sm" data-act="habit-makeup" data-id="' + h.id + '">补昨天</button></div>';
-      }).join('') + '</div></div>';
-  }
 
   $('view-habit').innerHTML = html;
 }
