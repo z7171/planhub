@@ -723,21 +723,32 @@ function nowIso(){ return new Date().toISOString(); }
 function ts(x){ var t = Date.parse(x); return isNaN(t) ? 0 : t; }
 
 function apiRaw(method, path, body, prefer){
-  return fetch(SUPA_URL + path, {
+  // 关键：请求必须有超时。移动网络切换/弱网时 fetch 可能长时间挂起，
+  // 若不限时，runSync 的 SYNC.running 会永远卡在 true，之后所有同步都被丢弃（表现为“彻底不同步”）。
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = null;
+  if(ctrl) timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 12000);
+  var opts = {
     method: method,
     headers: Object.assign(
       { 'apikey': SUPA_KEY, 'Content-Type': 'application/json' },
       prefer ? { 'Prefer': prefer } : {}
     ),
     body: (body === undefined || body === null) ? undefined : JSON.stringify(body)
-  }).then(function(r){
+  };
+  if(ctrl) opts.signal = ctrl.signal;
+  return fetch(SUPA_URL + path, opts).then(function(r){
     return r.text().then(function(t){
+      if(timer){ clearTimeout(timer); timer = null; }
       if(!r.ok){
         var err = new Error('http ' + r.status);
         err.status = r.status; err.body = t; throw err;
       }
       return t ? JSON.parse(t) : null;
     });
+  }).catch(function(e){
+    if(timer){ clearTimeout(timer); timer = null; }
+    throw e;
   });
 }
 function supa(method, path, body, prefer){
@@ -1081,9 +1092,14 @@ function scheduleSync(){
   SYNC.timer = setTimeout(runSync, 1500);
 }
 function runSync(first){
-  if(SYNC.running){ SYNC.pending = true; return Promise.resolve(); }   // 执行中：标记待重跑，防丢弃
+  if(SYNC.running){
+    // 卡死自愈：正常一轮同步最多十几秒；若已超 30 秒仍未结束，视为卡死，强制解锁继续
+    if(Date.now() - (SYNC.startedAt || 0) > 30000){ SYNC.running = false; SYNC.pending = false; }
+    else { SYNC.pending = true; return Promise.resolve(); }   // 执行中：标记待重跑，防丢弃
+  }
   if(!state.store) return Promise.resolve();
   SYNC.running = true;
+  SYNC.startedAt = Date.now();
   SYNC.err = null;
   setSyncStatus('syncing');
   if(!SYNC.snap) SYNC.snap = loadSnap() || emptySnap();
@@ -4032,6 +4048,8 @@ function startApp(){
   // 前台每 8 秒做一次「轻量探测」（8 个几十字节的小请求），发现别人改了才整同步；
   // 每 45 秒兜底整同步一次，防止极端情况（如对方时钟偏慢导致时间戳不回退）漏掉更新。
   setInterval(function(){
+    // 卡死自愈：若上一轮同步超过 30 秒未结束，先强制解锁，避免永久不再同步
+    if(SYNC.running && Date.now() - (SYNC.startedAt || 0) > 30000){ SYNC.running = false; SYNC.pending = false; }
     if(document.visibilityState === 'hidden' || SYNC.running) return;
     syncProbe().then(function(changed){ if(changed) runSync(); });
   }, 8000);
@@ -4048,7 +4066,9 @@ function startApp(){
   document.addEventListener('click', function(e){
     var chip = e.target && e.target.closest ? e.target.closest('.sync-chip') : null;
     if(!chip) return;
-    if(SYNC.running) return;
+    // 手动同步：若上一轮疑似卡死（>12 秒），强制解锁后立即重来；否则正常排队
+    if(SYNC.running && Date.now() - (SYNC.startedAt || 0) < 12000) return;
+    if(SYNC.running){ SYNC.running = false; SYNC.pending = false; }
     showToast('正在同步…');
     runSync(true);
   });
