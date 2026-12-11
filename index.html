@@ -198,7 +198,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
   .topbar{gap:6px;padding-left:14px;padding-right:10px}
   .topbar h1{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sync-chip{padding:4px 6px}
-  .sync-chip #sync-label{display:none}
+  .sync-chip #sync-label{display:inline;font-size:10.5px}
   #top-add span{display:none}
   #top-add{padding:0 10px;min-width:44px}
   .topbar .icon-btn{width:36px;height:36px}
@@ -658,7 +658,8 @@ function projName(pid){ var p = findProject(pid); return p ? p.name : ''; }
    同步 = 拉取服务端全量 → 按 updatedAt LWW 合并 → 推送本地差异（含软删除墓碑）。 */
 var TABLES = ['projects','tasks','events','ideas','trips','costs','habits','diaries'];
 var REMOTE = {projects:'projects', tasks:'tasks', events:'events', ideas:'inbox', trips:'trips', costs:'costs', habits:'habits', diaries:'diaries'};
-var SYNC = { snap:null, dead:{}, missing:{}, timer:null, retryT:null, running:false, pending:false };
+var SYNC = { snap:null, dead:{}, missing:{}, timer:null, retryT:null, running:false, pending:false,
+             lastSyncAt:0, state:'', err:null, probeSig:{} };
 
 function nowIso(){ return new Date().toISOString(); }
 function ts(x){ var t = Date.parse(x); return isNaN(t) ? 0 : t; }
@@ -816,18 +817,43 @@ function fromServer(kind, r){
 
 /* ---------- 同步状态指示 ---------- */
 function setSyncStatus(s){
+  SYNC.state = s;
   var chip = document.querySelector('.sync-chip');
   var label = $('sync-label');
   if(!chip || !label) return;
   var m = {
-    synced:  ['已同步 · 云端', '#2e7d54'],
+    synced:  ['已同步', '#2e7d54'],
     syncing: ['同步中…', '#3d5e94'],
     offline: ['离线待同步', '#c25b3a'],
     local:   ['本地模式', '#8a94a6']
   }[s] || ['本地模式', '#8a94a6'];
-  label.textContent = m[0];
+  var txt = m[0];
+  if(s === 'synced' && SYNC.lastSyncAt){
+    var d = new Date(SYNC.lastSyncAt);
+    txt += ' · ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  label.textContent = txt;
+  chip.title = s === 'synced' ? ('上次同步 ' + txt.replace('已同步 · ', '') + '，点击可立即同步')
+                              : (s === 'offline' ? '网络异常，稍后自动重试；点击可立即重试' : '正在与云端同步');
   var dot = chip.querySelector('.dot');
   if(dot) dot.style.background = m[1];
+}
+/* 同步快照持久化：刷新页面后仍能判断“本机是否还有未同步的修改”，
+   否则每次重开都会把本机当成脏数据，导致迟迟不接受另一台设备的更新 */
+function snapKey(){ return 'wb_planhub_snap_v1::' + (state.uid || 'anon'); }
+function loadSnap(){
+  try{
+    var raw = localStorage.getItem(snapKey());
+    if(!raw) return null;
+    var o = JSON.parse(raw);
+    if(!o || typeof o !== 'object') return null;
+    var sn = emptySnap();
+    TABLES.forEach(function(k){ sn[k] = (o[k] && typeof o[k] === 'object') ? o[k] : {}; });
+    return sn;
+  }catch(e){ return null; }
+}
+function saveSnap(){
+  try{ localStorage.setItem(snapKey(), JSON.stringify(SYNC.snap || emptySnap())); }catch(e){}
 }
 
 /* ---------- 同步执行 ---------- */
@@ -891,10 +917,11 @@ function applyServer(kind, rows){
       var snapStr = SYNC.snap[kind][r.id];
       var dirty = snapStr === undefined || snapStr !== jrec(cur);
       if(dirty) return;   // 保留本地未同步修改（forEach 回调中用 return）
-      if(ts(cur.updatedAt || '') < ts(r.updated_at || '')){
-        st[kind][idx] = rec;
-        SYNC.snap[kind][rec.id] = jrec(rec);
-      }
+      // 本机与上次同步时一致（干净）→ 服务端就是最新的，直接采用。
+      // 这里不再比较 updated_at：它来自「各设备自己的时钟」，
+      // 手机/电脑时钟有偏差时会导致永远拒绝对方的更新（这就是“时好时坏不同步”的主因）。
+      st[kind][idx] = rec;
+      SYNC.snap[kind][rec.id] = jrec(rec);
     } else {
       // 本地快照里有、但本地已删除（待推送墓碑）→ 不复活
       if(SYNC.snap[kind][r.id] !== undefined && !SYNC.dead[r.id]) return;
@@ -939,6 +966,26 @@ function doPush(diff){
   });
   return Promise.all(jobs);
 }
+/* 轻量变更探测：每张表只取「最新一行的 updated_at」，
+   比整表拉取便宜得多；发现变化才触发一次完整同步。 */
+function syncProbe(){
+  if(SYNC.running || !SYNC.snap) return Promise.resolve(false);
+  var sigs = {};
+  return Promise.all(TABLES.map(function(k){
+    return apiRaw('GET', '/rest/v1/' + REMOTE[k] + '?select=updated_at&order=updated_at.desc&limit=1')
+      .then(function(rows){
+        sigs[k] = (rows && rows[0]) ? String(rows[0].updated_at) : '';
+      }, function(){ sigs[k] = null; });   // 探测失败：不误判为有变化
+  })).then(function(){
+    var changed = false;
+    TABLES.forEach(function(k){
+      var v = sigs[k];
+      if(v === null) return;
+      if(SYNC.probeSig[k] !== v){ SYNC.probeSig[k] = v; changed = true; }
+    });
+    return changed;
+  });
+}
 function saveLocal(){
   try{ localStorage.setItem(lsKey(), JSON.stringify(state.store)); }catch(e){}
 }
@@ -952,21 +999,38 @@ function runSync(first){
   if(SYNC.running){ SYNC.pending = true; return Promise.resolve(); }   // 执行中：标记待重跑，防丢弃
   if(!state.store) return Promise.resolve();
   SYNC.running = true;
+  SYNC.err = null;
   setSyncStatus('syncing');
-  if(!SYNC.snap) SYNC.snap = emptySnap();
-  return Promise.all(TABLES.map(function(k){ return pullTable(k); }))
+  if(!SYNC.snap) SYNC.snap = loadSnap() || emptySnap();
+  // 逐表拉取：某张表出错（网络抖动 / 单表 400）只影响该表，其余表照常合并与推送
+  return Promise.all(TABLES.map(function(k){
+    return pullTable(k).catch(function(e){
+      SYNC.err = e;
+      return null;
+    });
+  }))
     .then(function(results){
-      SYNC.lastServerCount = results.reduce(function(a, rows){ return a + (rows ? rows.length : 0); }, 0);
-      TABLES.forEach(function(k, i){ applyServer(k, results[i]); });
-      dedupeDefaultProject();   // 合并多设备产生的重复「日常事务」，删除项会随本次推送写入墓碑
-      return doPush(diffLocal());
+      var anyErr = false;
+      TABLES.forEach(function(k, idx){
+        var rows = results[idx];
+        if(rows === null){ anyErr = true; return; }   // 该表拉取失败：本轮跳过合并，保留本地
+        applyServer(k, rows);
+      });
+      dedupeDefaultProject();
+      return doPush(diffLocal()).then(function(){ return anyErr; });
     })
-    .then(function(){
+    .then(function(anyErr){
       SYNC.snap = buildSnap();
+      saveSnap();      // 让下一次刷新页面也能正确判断“本机是否干净”
       saveLocal();
       backupLocal();   // 同步成功即留一份本机快照
       SYNC.running = false;
-      setSyncStatus('synced');
+      SYNC.lastSyncAt = Date.now();
+      setSyncStatus(anyErr ? 'offline' : 'synced');
+      if(anyErr){
+        clearTimeout(SYNC.retryT);
+        SYNC.retryT = setTimeout(function(){ runSync(); }, 8000);
+      }
       refreshAll();   // 合并了云端数据后刷新界面（渲染层单向调用，无循环）
       if(totalRecordCount() >= 30 && !state.store.meta.tip30){
         state.store.meta.tip30 = 1; saveLocal();
@@ -977,10 +1041,11 @@ function runSync(first){
     .catch(function(e){
       SYNC.running = false;
       SYNC.pending = false;
-      // 离线自动重试（无登录态，不存在过期问题）
+      SYNC.err = e;
+      // 推送失败（多为离线）：保留本地，稍后自动重试
       setSyncStatus('offline');
       clearTimeout(SYNC.retryT);
-      SYNC.retryT = setTimeout(function(){ runSync(); }, 20000);
+      SYNC.retryT = setTimeout(function(){ runSync(); }, 5000);
     });
 }
 
@@ -3460,6 +3525,7 @@ function startApp(){
   SYNC.snap = null; SYNC.dead = {};
   state.store = loadStore();
   if(!state.store) state.store = blankStore();
+  SYNC.snap = loadSnap();   // 恢复上次同步基准，避免重开后误判本机为“脏数据”
   if(!Array.isArray(state.store.trips)) state.store.trips = [];   // 旧数据兜底
   if(!Array.isArray(state.store.costs)) state.store.costs = [];
   if(!Array.isArray(state.store.habits)) state.store.habits = [];
@@ -3478,12 +3544,28 @@ function startApp(){
   refreshAll();
   showApp();
   runSync(true);
+  // 前台每 8 秒做一次「轻量探测」（8 个几十字节的小请求），发现别人改了才整同步；
+  // 每 45 秒兜底整同步一次，防止极端情况（如对方时钟偏慢导致时间戳不回退）漏掉更新。
+  setInterval(function(){
+    if(document.visibilityState === 'hidden' || SYNC.running) return;
+    syncProbe().then(function(changed){ if(changed) runSync(); });
+  }, 8000);
   setInterval(function(){
     if(document.visibilityState !== 'hidden') runSync();
-  }, 30000);
+  }, 45000);
   window.addEventListener('online', function(){ runSync(); });
+  window.addEventListener('focus', function(){ runSync(); });
+  window.addEventListener('pageshow', function(){ runSync(); });
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState === 'visible') runSync();
+  });
+  // 点顶栏同步指示器 = 立即同步（手机上只显示圆点，看不到文字时用这个手动确认）
+  document.addEventListener('click', function(e){
+    var chip = e.target && e.target.closest ? e.target.closest('.sync-chip') : null;
+    if(!chip) return;
+    if(SYNC.running) return;
+    showToast('正在同步…');
+    runSync(true);
   });
 }
 if(document.readyState === 'loading'){
