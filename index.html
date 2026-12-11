@@ -283,6 +283,23 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .thumb-x{position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:1}
 .thumb-add{width:72px;height:72px;border:1px dashed #c9d2df;border-radius:10px;background:#fafbfd;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--sub);font-size:18px}
 .thumb-add span{font-size:11px;margin-top:2px}
+/* 灵感集：4 宫格卡片（2×2 图均为正方形） */
+.idea-set-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:12px}
+.iset{padding:0;overflow:hidden;cursor:pointer;transition:transform .12s}
+.iset:hover{transform:translateY(-2px)}
+.is-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;aspect-ratio:1/1;background:#e9edf3}
+.is-cell{overflow:hidden;background:#e9eef5}
+.is-cell img{width:100%;height:100%;object-fit:cover;display:block}
+.is-cell.ph{background:linear-gradient(135deg,#eef3fb,#e6ecf6)}
+.iset-body{padding:10px 12px 12px}
+.iset-name{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iset-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+/* 灵感集详情相册 */
+.idea-album{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.idea-album .album-cell{aspect-ratio:1/1}
+@media(max-width:1200px){.idea-set-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.idea-set-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.idea-set-grid{grid-template-columns:repeat(2,1fr);gap:10px}.idea-album{grid-template-columns:repeat(3,1fr)}}
 
 .idea-gallery img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;cursor:zoom-in}
 .idea-gallery img:only-child{grid-column:1/-1;aspect-ratio:auto;max-height:46vh;object-fit:contain;background:#0f1420}
@@ -431,7 +448,7 @@ var CAT_COLORS = {'工作':'#5B7DB1','出行':'#3E8E8C','创作':'#8E6BB1','生�
 var STATUSES = ['构思中','筹备中','执行中','收尾中','已完成','已搁置','已取消'];
 var PRIOS = ['高','中','低'];
 var EXECS = ['未开始','进行中','等待中','已完成','已取消'];
-var VIEW_NAMES = {home:'首页',cal:'日历',projects:'企划',trips:'出行',budget:'预算',inbox:'灵感收集箱',habit:'习惯与日记'};
+var VIEW_NAMES = {home:'首页',cal:'日历',projects:'企划',trips:'出行',budget:'预算',inbox:'灵感',habit:'习惯与日记'};
 var ICONS = {
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -451,7 +468,7 @@ var ICONS = {
   demo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>'
 };
 var state = {
-  view:'home', store:null, calY:0, calM:0, selDate:null, projectId:null, tripId:null, ideaTag:'', ideaImgs:[], uid:'',
+  view:'home', store:null, calY:0, calM:0, selDate:null, projectId:null, tripId:null, ideaId:null, ideaTag:'', ideaImgs:[], uid:'',
   showArchived:false, query:'', filterCat:'', filterStatus:'', hideDone:false
 };
 var pendingConfirm = null;
@@ -1315,12 +1332,12 @@ function renderHome(){
         '<div class="item-title" style="flex:1">' + esc(x.title) + '</div>' +
         '<button class="btn btn-sm" data-act="edit-task" data-id="' + x.id + '">设置时间</button></div>';
     }).join('') : '<div class="empty">没有待安排的事项</div>') + '</div></div>';
-  var ideas = state.store.ideas.filter(function(i){ return i.ideaState === '未整理'; });
-  html += '<div class="sec"><div class="sec-h">未整理灵感<span class="cnt">' + ideas.length + '</span><button class="more" data-act="nav" data-view="inbox">去整理 ›</button></div><div class="card">' +
+  var ideas = (state.store.ideas || []);
+  html += '<div class="sec"><div class="sec-h">灵感集<span class="cnt">' + ideas.length + '</span><button class="more" data-act="nav" data-view="inbox">查看全部 ›</button></div><div class="card">' +
     (ideas.length ? ideas.slice(-3).reverse().map(function(i){
-      var txt = i.title || i.content || i.link || '(空)';
-      return '<div class="item-row" style="cursor:pointer" data-act="nav" data-view="inbox"><div class="item-title" style="flex:1">' + esc(txt) + '</div><span class="chip chip-blue">灵感</span></div>';
-    }).join('') : '<div class="empty">灵感收集箱是空的</div>') + '</div></div>';
+      var txt = i.title || String(i.content || '').split('\n')[0].slice(0, 20) || '未命名灵感集';
+      return '<div class="item-row" style="cursor:pointer" data-act="idea-open" data-id="' + i.id + '"><div class="item-title" style="flex:1">' + esc(txt) + '</div><span class="chip chip-gray">' + ideaImages(i).length + ' 张图</span></div>';
+    }).join('') : '<div class="empty">还没有灵感集，去「灵感」页收集吧</div>') + '</div></div>';
   $('view-home').innerHTML = html;
 }
 function projMiniCard(p){
@@ -1577,22 +1594,27 @@ function ideaProjectName(i){
   var p = state.store.projects.filter(function(x){ return x.id === i.projectId; })[0];
   return p ? p.name : '';
 }
-function ideaCardHTML(i){
+/* 灵感集卡片：2×2 四宫格预览（每格正方形）+ 名字 + 企划/图片数/标签 */
+function ideaSetCard(i){
   var imgs = ideaImages(i), tags = ideaTags(i), pj = ideaProjectName(i);
-  var title = i.title || String(i.content || '').split('\n')[0].slice(0, 20) || '未命名灵感';
-  var thumb = imgs.length
-    ? '<div class="ithumb"><img src="' + esc(imgs[0]) + '" alt="">' +
-      (imgs.length > 1 ? '<span class="icount">' + imgs.length + '</span>' : '') + '</div>'
-    : '<div class="ithumb ph"><span>' + esc(title.slice(0, 1)) + '</span></div>';
-  return '<div class="card icard" data-act="idea-open" data-id="' + i.id + '">' +
-    thumb +
-    '<div class="imeta"><b>' + esc(title) + '</b>' +
-    '<div class="isub">' +
-    (pj ? '<span class="chip chip-teal">' + esc(pj) + '</span>' : '') +
+  var title = i.title || '未命名灵感集';
+  var cells = '';
+  for(var k = 0; k < 4; k++){
+    cells += imgs[k]
+      ? '<div class="is-cell"><img src="' + esc(imgs[k]) + '" alt=""></div>'
+      : '<div class="is-cell ph"></div>';
+  }
+  return '<div class="card iset" data-act="idea-open" data-id="' + i.id + '">' +
+    '<div class="is-grid">' + cells + '</div>' +
+    '<div class="iset-body"><div class="iset-name">' + esc(title) + '</div>' +
+    '<div class="iset-meta">' +
+    (pj ? '<span class="chip chip-teal">' + esc(pj) + '</span>' : '<span class="chip chip-gray">未关联企划</span>') +
+    '<span class="chip chip-gray">' + imgs.length + ' 张图</span>' +
     tags.slice(0, 2).map(function(t){ return '<span class="chip chip-gray">#' + esc(t) + '</span>'; }).join('') +
     '</div></div></div>';
 }
 function renderInbox(){
+  if(state.ideaId){ renderIdeaDetail(); return; }   // 已进入详情页
   var ideas = (state.store.ideas || []).slice().reverse();
   if(state.ideaTag){
     ideas = ideas.filter(function(i){ return ideaTags(i).indexOf(state.ideaTag) >= 0; });
@@ -1603,55 +1625,73 @@ function renderInbox(){
     return '<button class="chip tag-chip' + (state.ideaTag === t ? ' on' : '') + '" data-act="idea-tag" data-tag="' + esc(t) + '">#' + esc(t) + ' ' + allTags[t] + '</button>';
   }).join('');
 
-  var projSel = '<option value="">不关联企划</option>' + state.store.projects.filter(function(p){ return !p.archived; })
-    .map(function(p){ return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('');
+  var html = '<div class="proj-toolbar"><button class="btn btn-primary" data-act="idea-new">' + ICONS.plus + '增加灵感集</button>' +
+    '<span style="font-size:13px;color:var(--sub)">把同类灵感收进一个集子，点开看大图与详情</span></div>';
 
-  var html = '<div class="card" style="margin-top:6px"><div class="sec-h" style="margin-top:0">快速收集</div>' +
-    '<form data-form="idea" id="form-idea">' +
-    '<input placeholder="标题（可留空）" data-field="title" style="margin-bottom:8px">' +
-    '<input placeholder="标签，多个用逗号分隔（如：摄影,旅行）" data-field="tag" style="margin-bottom:8px">' +
-    '<textarea placeholder="想法、参考、待研究… 可直接粘贴整段文字（保留换行），链接会自动识别" data-field="content" style="min-height:96px"></textarea>' +
-    '<div class="idea-imgs" id="idea-imgs">' + (state.ideaImgs || []).map(function(src, idx){
-      return '<div class="thumb"><img src="' + esc(src) + '"><button type="button" class="thumb-x" data-act="idea-img-del" data-idx="' + idx + '">×</button></div>';
-    }).join('') + '<button type="button" class="thumb-add" data-act="idea-img-add">+<span>照片</span></button></div>' +
-    '<input type="file" id="idea-file" accept="image/*" multiple style="display:none">' +
-    '<div class="grid2" style="margin-top:8px"><div><label>关联企划</label><select data-field="projectId">' + projSel + '</select></div>' +
-    '<div style="display:flex;align-items:flex-end"><button class="btn btn-primary" type="submit" style="width:100%">存入灵感箱</button></div></div>' +
-    '</form></div>';
-
-  html += '<div class="sec"><div class="sec-h">灵感清单<span class="cnt">' + ideas.length + ' 条' + (state.ideaTag ? ' · #' + esc(state.ideaTag) : '') + '</span>' +
-    '<button class="btn btn-sm' + (state.ideaTag ? '' : ' btn-primary') + '" style="margin-left:auto" data-act="idea-tag" data-tag="">' + (state.ideaTag ? '清除筛选' : '全部标签') + '</button></div>' +
+  html += '<div class="sec"><div class="sec-h">灵感集<span class="cnt">' + (state.store.ideas || []).length + ' 个' + (state.ideaTag ? ' · #' + esc(state.ideaTag) : '') + '</span>' +
+    (state.ideaTag ? '<button class="btn btn-sm" style="margin-left:auto" data-act="idea-tag" data-tag="">清除筛选</button>' : '') + '</div>' +
     (tagBar ? '<div class="tag-bar">' + tagBar + '</div>' : '') + '</div>';
 
   if(!ideas.length){
-    html += '<div class="empty">' + (state.ideaTag ? '这个标签下还没有灵感' : '灵感收集箱是空的，随手记点什么吧') + '</div>';
+    html += '<div class="empty">' + (state.ideaTag ? '这个标签下还没有灵感集' : '还没有灵感集，点左上角「增加灵感集」开始收集') + '</div>';
   } else {
-    html += '<div class="idea-grid">' + ideas.map(ideaCardHTML).join('') + '</div>';
+    html += '<div class="idea-set-grid">' + ideas.map(ideaSetCard).join('') + '</div>';
   }
   $('view-inbox').innerHTML = html;
 }
-function openIdeaModal(id){
-  var i = (state.store.ideas || []).filter(function(x){ return x.id === id; })[0];
-  if(!i) return;
+/* 灵感集详情页（整页，替代原弹窗） */
+function renderIdeaDetail(){
+  var i = (state.store.ideas || []).filter(function(x){ return x.id === state.ideaId; })[0];
+  if(!i){ state.ideaId = null; renderInbox(); return; }
   var imgs = ideaImages(i), tags = ideaTags(i), pj = ideaProjectName(i);
-  var link = i.link || extractLink(i.content);
-  var album = imgs.length
-    ? '<div class="album">' + imgs.map(function(src, idx){
-        return '<div class="album-cell" data-act="idea-img-view" data-id="' + i.id + '" data-idx="' + idx + '">' +
-          '<img src="' + esc(src) + '" alt=""></div>';
-      }).join('') + '</div>'
-    : '<div class="album-empty">还没有照片，点「编辑」可以补充</div>';
-  openModal('<h3>' + esc(i.title || '灵感相册') + '</h3>' +
-    album +
-    (i.content ? '<div class="idea-full" style="margin-top:12px">' + esc(i.content) + '</div>' : '') +
-    (link ? '<div class="idea-link" style="margin-top:6px">' + esc(link) + '</div>' : '') +
-    '<div class="item-sub" style="margin-top:10px">' +
+  var link = i.link || extractLink(i.content || '');
+  var html = '<div class="detail-h">' +
+    '<button class="icon-btn" data-act="idea-back" title="返回">' + ICONS.back + '</button>' +
+    '<div style="flex:1;min-width:0"><h2 style="margin:0;font-size:20px">' + esc(i.title || '未命名灵感集') + '</h2>' +
+    '<div class="item-sub" style="margin-top:6px">' +
     (pj ? '<span class="chip chip-teal">' + esc(pj) + '</span>' : '<span class="chip chip-gray">未关联企划</span>') +
-    tags.map(function(t){ return '<span class="chip chip-gray"># ' + esc(t) + '</span>'; }).join('') +
-    '<span class="chip chip-gray">' + fmtCN(i.created) + '</span></div>' +
-    '<div class="m-ops"><button class="btn" data-act="overlay-close">关闭</button>' +
-    '<button class="btn" data-act="idea-del" data-id="' + i.id + '">删除</button>' +
-    '<button class="btn btn-primary" data-act="idea-edit" data-id="' + i.id + '">编辑</button></div>');
+    '<span class="chip chip-gray">' + imgs.length + ' 张图</span>' +
+    tags.map(function(t){ return '<span class="chip chip-gray">#' + esc(t) + '</span>'; }).join('') +
+    (i.created ? '<span class="chip chip-gray">' + fmtCN(i.created) + '</span>' : '') +
+    '</div></div>' +
+    '<button class="btn btn-sm" data-act="idea-edit" data-id="' + i.id + '">' + ICONS.edit + '编辑</button>' +
+    '<button class="btn btn-sm btn-soft-danger" data-act="idea-del" data-id="' + i.id + '">' + ICONS.trash + '删除</button>' +
+    '</div>';
+
+  html += '<div class="sec"><div class="sec-h">图片<span class="cnt">' + imgs.length + '</span></div>' +
+    (imgs.length ? '<div class="album idea-album">' + imgs.map(function(src, idx){
+      return '<div class="album-cell" data-act="idea-img-view" data-id="' + i.id + '" data-idx="' + idx + '"><img src="' + esc(src) + '" alt=""></div>';
+    }).join('') + '</div>' : '<div class="empty">这个灵感集还没有图片，点右上角「编辑」补充</div>') + '</div>';
+
+  if(i.content || link){
+    html += '<div class="sec"><div class="sec-h">描述</div><div class="card">' +
+      (i.content ? '<div class="idea-full">' + esc(i.content) + '</div>' : '') +
+      (link ? '<div class="idea-link" style="margin-top:6px"><a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(link) + '</a></div>' : '') +
+      '</div></div>';
+  }
+  $('view-inbox').innerHTML = html;
+}
+/* 弹窗内的图片缩略图（新建 / 编辑共用） */
+function ideaThumbsHTML(arr, delAct, addAct){
+  return (arr || []).map(function(src, idx){
+    return '<div class="thumb"><img src="' + esc(src) + '"><button type="button" class="thumb-x" data-act="' + delAct + '" data-idx="' + idx + '">×</button></div>';
+  }).join('') + '<button type="button" class="thumb-add" data-act="' + addAct + '">+<span>照片</span></button>';
+}
+function openIdeaNew(){
+  state.ideaImgs = [];
+  var projSel = '<option value="">不关联企划</option>' + state.store.projects.filter(function(p){ return !p.archived; })
+    .map(function(p){ return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('');
+  openModal('<h3>增加灵感集</h3>' +
+    '<form data-form="idea" id="form-idea">' +
+    '<label>灵感集名字</label><input data-field="title" placeholder="如：赛里木湖情侣写真参考" autofocus>' +
+    '<label>标签</label><input data-field="tag" placeholder="多个用逗号分隔，如：摄影,旅拍">' +
+    '<label>关联企划</label><select data-field="projectId">' + projSel + '</select>' +
+    '<label>描述 / 备注</label><textarea data-field="content" style="min-height:90px" placeholder="想法、参考、待研究…（链接会自动识别）"></textarea>' +
+    '<label style="margin-top:12px">图片（最多 6 张）</label>' +
+    '<div class="idea-imgs" id="idea-imgs">' + ideaThumbsHTML(state.ideaImgs, 'idea-img-del', 'idea-img-add') + '</div>' +
+    '<input type="file" id="idea-file" accept="image/*" multiple style="display:none">' +
+    '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-idea">创建</button></div>');
 }
 function openIdeaEdit(id){
   var i = (state.store.ideas || []).filter(function(x){ return x.id === id; })[0];
@@ -3002,13 +3042,16 @@ function handleAction(act, el){
       openIdeaEdit(state.ideaEditId);
       break;
     }
-    case 'idea-open': if(!el.hasAttribute('data-stop')) openIdeaModal(id); break;
+    case 'idea-new': openIdeaNew(); break;
+    case 'idea-open': state.ideaId = id; state.view = 'inbox'; refreshAll(); break;   // 进入灵感集详情页
+    case 'idea-back': state.ideaId = null; refreshAll(); break;
     case 'idea-tag': state.ideaTag = (el.getAttribute('data-tag') || ''); refreshAll(); break;
     case 'idea-img-add': { var fi = $('idea-file'); if(fi) fi.click(); break; }
     case 'idea-img-del': {
       var iIdx = Number(el.getAttribute('data-idx'));
       state.ideaImgs = (state.ideaImgs || []).filter(function(_, k){ return k !== iIdx; });
-      refreshAll();
+      var ibox = $('idea-imgs');   // 弹窗内局部重绘缩略图，不影响其它视图
+      if(ibox) ibox.innerHTML = ideaThumbsHTML(state.ideaImgs, 'idea-img-del', 'idea-img-add');
       break;
     }
     case 'idea-img-view': {
@@ -3018,8 +3061,9 @@ function handleAction(act, el){
       break;
     }
     case 'idea-del':
-      confirmBox('删除这条灵感？图片也会一起删除。', function(){
+      confirmBox('删除这个灵感集？图片也会一起删除。', function(){
         st.ideas = st.ideas.filter(function(x){ return x.id !== id; });
+        if(state.ideaId === id) state.ideaId = null;   // 从详情页删除后回到列表
         saveStore(); closeModal(); refreshAll(); showToast('已删除');
       });
       break;
@@ -3532,7 +3576,8 @@ function bindEvents(){
         compressImage(f, function(src){
           if(!src) return;
           state[target].push(src);
-          if(isEdit && state.ideaEditId) openIdeaEdit(state.ideaEditId); else refreshAll();
+          if(isEdit && state.ideaEditId){ openIdeaEdit(state.ideaEditId); }
+          else { var nb = $('idea-imgs'); if(nb) nb.innerHTML = ideaThumbsHTML(state.ideaImgs, 'idea-img-del', 'idea-img-add'); }
         });
       });
     }
