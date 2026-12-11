@@ -1207,7 +1207,7 @@ function switchView(v){
     var d = new Date(); state.calY = d.getFullYear(); state.calM = d.getMonth();
     state.selDate = todayStr();
   }
-  refreshAll();
+  refreshAll(true);   // 用户主动切页：必须立刻重绘，不受「输入保护」拦截
 }
 function isTypingInView(){
   var a = document.activeElement;
@@ -2856,7 +2856,7 @@ function handleAction(act, el){
     case 'overlay-close': closeModal(); break;
     case 'toggle-task': {
       var t1 = st.tasks.filter(function(x){ return x.id === id; })[0];
-      if(t1){ t1.done = !t1.done; t1.exec = t1.done ? '已完成' : (t1.exec === '已完成' ? '未开始' : t1.exec); saveStore(); refreshAll(); }
+      if(t1){ t1.done = !t1.done; t1.exec = t1.done ? '已完成' : (t1.exec === '已完成' ? '未开始' : t1.exec); saveStore(); refreshAll(true); }
       break;
     }
     case 'edit-task': openTaskModal(st.tasks.filter(function(x){ return x.id === id; })[0]); break;
@@ -3393,16 +3393,20 @@ function handleSubmit(form){
 /* ================= 初始化 ================= */
 function bindEvents(){
   document.addEventListener('click', function(e){
-    var sb = e.target.closest ? e.target.closest('button[type="submit"]') : null;
-    if(sb && document.activeElement && document.activeElement.blur && /INPUT|TEXTAREA/.test(document.activeElement.tagName)){
-      document.activeElement.blur();   // 手机端：先收起键盘，保证这次点击能落到按钮上
-    }
     // 点击遮罩不关闭弹窗（只保留「保存 / 取消」按钮）
     if(e.target.classList && e.target.classList.contains('overlay')){ return; }
     var el = e.target.closest('[data-act]');
     if(!el) return;
     var act = el.getAttribute('data-act');
     if(act === 'proj-filter' || act === 'link-add' || act === 'proj-search') return;
+    // 用户点的是控件（不是继续在输入框里打字）→ 先让文字输入框失焦。
+    // 否则 refreshAll 的「输入保护」会跳过这次交互的重绘，
+    // 出现「明明勾选了、复选框却没变 / 跳页回来状态还是旧的」（移动端键盘未收起时尤其明显）。
+    var ae = document.activeElement;
+    if(ae && ae !== e.target && ae.blur && /^(INPUT|TEXTAREA)$/.test(ae.tagName || '') &&
+       ae.closest && ae.closest('#app-root')){
+      ae.blur();
+    }
     handleAction(act, el);
   });
   document.addEventListener('input', function(e){
