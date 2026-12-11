@@ -436,6 +436,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
       <button class="icon-btn" data-act="ai-toggle" id="top-ai" title="AI 助手"></button>
       <button class="icon-btn" data-act="export" id="top-export" title="导出 JSON 备份"></button>
       <button class="icon-btn" data-act="import" id="top-import" title="导入恢复"></button>
+      <button class="icon-btn" data-act="force-upload" id="top-upload" title="以本机为准上传"></button>
       <button class="btn btn-primary btn-sm" data-act="quick-add" id="top-add" style="min-height:38px"></button>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none">
     </div>
@@ -501,7 +502,8 @@ var ICONS = {
   edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   demo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>',
-  style:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.5a2 2 0 1 1 2-2"/><path d="M12 7.5V10"/><path d="M12 10 3.6 16.1A1.2 1.2 0 0 0 4.3 18.3h15.4a1.2 1.2 0 0 0 .7-2.2z"/></svg>'
+  style:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.5a2 2 0 1 1 2-2"/><path d="M12 7.5V10"/><path d="M12 10 3.6 16.1A1.2 1.2 0 0 0 4.3 18.3h15.4a1.2 1.2 0 0 0 .7-2.2z"/></svg>',
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.9-7.9 5.5 5.5 0 0 1 10.7-1.1A4 4 0 0 1 17 18"/><path d="M12 21v-9m0 0-3 3m3-3 3 3"/></svg>'
 };
 var state = {
   view:'home', store:null, calY:0, calM:0, selDate:null, projectId:null, tripId:null, ideaId:null, ideaTag:'', ideaImgs:[], uid:'',
@@ -1165,6 +1167,22 @@ function backupLocal(){
     localStorage.setItem(backupKey(), JSON.stringify(arr.slice(0, 6)));
   }catch(e){}
 }
+/* 以本机为准全量上传：不先 pull，直接把本地所有记录推送覆盖云端。
+   用于多端数据不一致、且用户确认本机数据正确的场景（有二次确认）。 */
+function pushAll(){
+  var all = [];
+  TABLES.forEach(function(k){ (state.store[k] || []).forEach(function(r){ all.push({ kind:k, rec:r }); }); });
+  setSyncStatus('syncing');
+  return doPush(all).then(function(){
+    SYNC.snap = buildSnap(); saveSnap(); saveLocal(); backupLocal();
+    SYNC.lastSyncAt = Date.now();
+    setSyncStatus('synced');
+    return all.length;
+  }, function(e){
+    SYNC.err = e; setSyncStatus('offline');
+    throw e;
+  });
+}
 function showApp(){
   $('app-root').style.display = '';
 }
@@ -1290,6 +1308,7 @@ function initChrome(){
   $('top-ai').innerHTML = ICONS.ai;
   $('top-export').innerHTML = ICONS.export;
   $('top-import').innerHTML = ICONS.import;
+  $('top-upload').innerHTML = ICONS.upload;
   $('top-add').innerHTML = ICONS.plus + '<span>新增</span>';
   var t = todayStr();
   $('tabbar').innerHTML =
@@ -3230,6 +3249,12 @@ function handleAction(act, el){
     case 'qa-tab': openQuickAdd(el.getAttribute('data-tab')); break;
     case 'export': exportJSON(); break;
     case 'import': $('import-file').click(); break;
+    case 'force-upload':
+      confirmBox('用本机当前数据覆盖云端？会覆盖其他设备的改动，请确认本机清单是最新的。', function(){
+        showToast('正在上传本机数据…');
+        pushAll().then(function(n){ showToast('已上传 ' + n + ' 条到云端'); }, function(){ showToast('上传失败，请检查网络后重试'); });
+      });
+      break;
     // 免登录版：无退出登录操作
     case 'confirm-yes': { var cb = pendingConfirm; closeModal(); if(cb) cb(); break; }
     case 'confirm-no': closeModal(); break;
