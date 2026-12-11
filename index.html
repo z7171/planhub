@@ -297,9 +297,42 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 /* 灵感集详情相册 */
 .idea-album{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .idea-album .album-cell{aspect-ratio:1/1}
+/* 搭配：子Tab / 衣橱 / 搭配画板 */
+.segmented{display:inline-flex;gap:4px;padding:3px;background:#eef1f6;border-radius:10px}
+.segmented button{padding:6px 16px;border-radius:8px;font-size:13.5px;color:var(--sub);min-height:36px}
+.segmented button.on{background:#fff;color:var(--acc);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.style-tabs{margin:6px 0 2px}
+.w-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.w-card{padding:0;overflow:hidden;cursor:pointer;transition:transform .12s}
+.w-card:hover{transform:translateY(-2px)}
+.w-card>img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#eef1f6}
+.w-ph{width:100%;aspect-ratio:1/1;background:linear-gradient(135deg,#eef3fb,#e6ecf6)}
+.w-meta{padding:8px 10px 10px}
+.w-meta b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-meta span{font-size:12px;color:var(--sub)}
+.w-photo-preview{width:100%;max-height:240px;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#eef1f6;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px}
+.w-photo-preview img{width:100%;height:100%;object-fit:contain}
+.w-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:50vh;overflow:auto;margin-top:8px}
+.w-choice{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;padding:0;cursor:pointer}
+.w-choice img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.w-choice span{display:block;font-size:11.5px;padding:4px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt)}
+.look-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.look-card{padding:0;overflow:hidden;cursor:pointer;transition:transform .12s}
+.look-card:hover{transform:translateY(-2px)}
+.look-card>img{width:100%;aspect-ratio:4/5;object-fit:contain;display:block;background:#f3efe6}
+.look-ph{width:100%;aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;background:#f3efe6}
+.look-editor{max-width:560px;margin:0 auto}
+.look-title-input{font-size:16px;font-weight:600;min-height:44px}
+.board{position:relative;width:100%;max-width:420px;aspect-ratio:600/750;margin:10px auto 0;background:#f3efe6;border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none}
+.board-piece{position:absolute;box-sizing:border-box;touch-action:none;cursor:grab}
+.board-piece.sel{outline:1.5px dashed var(--acc);outline-offset:-1px}
+.board-piece img{width:100%;height:100%;object-fit:contain;pointer-events:none;display:block}
+.board-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;text-align:center;padding:20px}
+.look-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 @media(max-width:1200px){.idea-set-grid{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:900px){.idea-set-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:520px){.idea-set-grid{grid-template-columns:repeat(2,1fr);gap:10px}.idea-album{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.idea-set-grid{grid-template-columns:repeat(2,1fr)}.w-grid,.look-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:768px){.w-grid,.look-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.idea-set-grid{grid-template-columns:repeat(2,1fr);gap:10px}.idea-album{grid-template-columns:repeat(3,1fr)}.w-grid,.look-grid{gap:10px}.w-choices{grid-template-columns:repeat(3,1fr)}}
 
 .idea-gallery img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;cursor:zoom-in}
 .idea-gallery img:only-child{grid-column:1/-1;aspect-ratio:auto;max-height:46vh;object-fit:contain;background:#0f1420}
@@ -394,6 +427,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
     <button class="nav-item" data-act="nav" data-view="trips" id="nav-trips"></button>
     <button class="nav-item" data-act="nav" data-view="budget" id="nav-budget"></button>
     <button class="nav-item" data-act="nav" data-view="inbox" id="nav-inbox"></button>
+    <button class="nav-item" data-act="nav" data-view="style" id="nav-style"></button>
   </aside>
   <main class="main">
     <div class="topbar">
@@ -411,6 +445,7 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
     <section id="view-trips" class="view"></section>
     <section id="view-budget" class="view"></section>
     <section id="view-inbox" class="view"></section>
+    <section id="view-style" class="view"></section>
     <section id="view-habit" class="view"></section>
   </main>
 </div>
@@ -448,7 +483,7 @@ var CAT_COLORS = {'工作':'#5B7DB1','出行':'#3E8E8C','创作':'#8E6BB1','生�
 var STATUSES = ['构思中','筹备中','执行中','收尾中','已完成','已搁置','已取消'];
 var PRIOS = ['高','中','低'];
 var EXECS = ['未开始','进行中','等待中','已完成','已取消'];
-var VIEW_NAMES = {home:'首页',cal:'日历',projects:'企划',trips:'出行',budget:'预算',inbox:'灵感',habit:'习惯与日记'};
+var VIEW_NAMES = {home:'首页',cal:'日历',projects:'企划',trips:'出行',budget:'预算',inbox:'灵感',style:'搭配',habit:'习惯与日记'};
 var ICONS = {
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -465,10 +500,12 @@ var ICONS = {
   trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>',
   edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
-  demo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>'
+  demo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg>',
+  style:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.5a2 2 0 1 1 2-2"/><path d="M12 7.5V10"/><path d="M12 10 3.6 16.1A1.2 1.2 0 0 0 4.3 18.3h15.4a1.2 1.2 0 0 0 .7-2.2z"/></svg>'
 };
 var state = {
   view:'home', store:null, calY:0, calM:0, selDate:null, projectId:null, tripId:null, ideaId:null, ideaTag:'', ideaImgs:[], uid:'',
+  styleTab:'wardrobe', styleLookId:null, wardrobeFilter:{q:'',category:'',ownership:'',archived:false}, lookDraft:null,
   showArchived:false, query:'', filterCat:'', filterStatus:'', hideDone:false
 };
 var pendingConfirm = null;
@@ -503,7 +540,7 @@ function num(v){ var n = parseFloat(v); return isNaN(n) ? null : n; }
 function money(v){ return v == null ? '' : '¥' + (v % 1 === 0 ? v : v.toFixed(2)); }
 
 /* ================= 数据层 ================= */
-function blankStore(){ return {projects:[], tasks:[], events:[], ideas:[], trips:[], costs:[], habits:[], diaries:[], meta:{}}; }
+function blankStore(){ return {projects:[], tasks:[], events:[], ideas:[], trips:[], costs:[], habits:[], diaries:[], wardrobeItems:[], looks:[], meta:{}}; }
 function loadStore(){
   try{
     var raw = localStorage.getItem(lsKey());
@@ -512,6 +549,7 @@ function loadStore(){
     if(!s || !Array.isArray(s.projects)) return null;
     s.tasks = s.tasks || []; s.events = s.events || []; s.ideas = s.ideas || [];
     s.trips = s.trips || []; s.costs = s.costs || []; s.habits = s.habits || []; s.diaries = s.diaries || [];
+    s.wardrobeItems = s.wardrobeItems || []; s.looks = s.looks || [];
     s.meta = s.meta || {};
     return s;
   }catch(e){ return null; }
@@ -654,6 +692,7 @@ function importJSON(file, cb){
       state.store = s;
       s.tasks = s.tasks || []; s.events = s.events || []; s.ideas = s.ideas || [];
       s.trips = s.trips || []; s.costs = s.costs || []; s.habits = s.habits || []; s.diaries = s.diaries || [];
+      s.wardrobeItems = s.wardrobeItems || []; s.looks = s.looks || [];
       s.meta = s.meta || {};
       ensureDefaultProject();
       SYNC.snap = null; SYNC.dead = {}; saveSnap();   // 重置同步基准：导入只做新增/覆盖，不触发批量删除
@@ -675,8 +714,8 @@ function projName(pid){ var p = findProject(pid); return p ? p.name : ''; }
 /* ================= 云端同步（Supabase REST，离线优先） ================= */
 /* 架构：本地 localStorage 为主工作副本；每次 saveStore 触发防抖同步；
    同步 = 拉取服务端全量 → 按 updatedAt LWW 合并 → 推送本地差异（含软删除墓碑）。 */
-var TABLES = ['projects','tasks','events','ideas','trips','costs','habits','diaries'];
-var REMOTE = {projects:'projects', tasks:'tasks', events:'events', ideas:'inbox', trips:'trips', costs:'costs', habits:'habits', diaries:'diaries'};
+var TABLES = ['projects','tasks','events','ideas','trips','costs','habits','diaries','wardrobeItems','looks'];
+var REMOTE = {projects:'projects', tasks:'tasks', events:'events', ideas:'inbox', trips:'trips', costs:'costs', habits:'habits', diaries:'diaries', wardrobeItems:'wardrobe_items', looks:'looks'};
 var SYNC = { snap:null, dead:{}, missing:{}, timer:null, retryT:null, running:false, pending:false,
              lastSyncAt:0, state:'', err:null, probeSig:{} };
 
@@ -761,6 +800,17 @@ function toServer(kind, rec){
     items: rec.items || [],
     note: rec.note || '', deleted: !!rec.deleted, updated_at: upd
   };
+  if(kind === 'wardrobeItems') return {
+    id: rec.id, user_id: state.uid, name: rec.name || '',
+    category: rec.category || '', ownership: rec.ownership || '已拥有',
+    image: rec.image || '', archived: !!rec.archived,
+    deleted: !!rec.deleted, updated_at: upd
+  };
+  if(kind === 'looks') return {
+    id: rec.id, user_id: state.uid, title: rec.title || '',
+    status: rec.status || 'saved', pieces: rec.pieces || [], cover: rec.cover || '',
+    deleted: !!rec.deleted, updated_at: upd
+  };
   return {
     id: rec.id, user_id: state.uid, title: rec.title || '',
     body: rec.content || '', images: rec.images || [],
@@ -822,6 +872,16 @@ function fromServer(kind, r){
     id: r.id, date: r.date || '', weather: r.weather || '', mood: r.mood || '',
     content: r.content || '', created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
   };
+  if(kind === 'wardrobeItems') return {
+    id: r.id, name: r.name || '', category: r.category || '', ownership: r.ownership || '已拥有',
+    image: r.image || '', archived: !!r.archived,
+    created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
+  };
+  if(kind === 'looks') return {
+    id: r.id, title: r.title || '', status: r.status || 'saved',
+    pieces: Array.isArray(r.pieces) ? r.pieces : [], cover: r.cover || '',
+    created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
+  };
   var src = Array.isArray(r.source_of) && r.source_of.length ? String(r.source_of[0]).split(':') : [];
   return {
     id: r.id, title: r.title || '', content: r.body || '',
@@ -876,7 +936,7 @@ function saveSnap(){
 }
 
 /* ---------- 同步执行 ---------- */
-function emptySnap(){ return { projects:{}, tasks:{}, events:{}, ideas:{}, trips:{}, costs:{}, habits:{}, diaries:{} }; }
+function emptySnap(){ return { projects:{}, tasks:{}, events:{}, ideas:{}, trips:{}, costs:{}, habits:{}, diaries:{}, wardrobeItems:{}, looks:{} }; }
 function jrec(x){ return JSON.stringify(x); }
 function buildSnap(){
   var sn = emptySnap();
@@ -1210,6 +1270,7 @@ function initChrome(){
   $('nav-trips').innerHTML = navHTML(ICONS.trip, '出行');
   $('nav-budget').innerHTML = navHTML(ICONS.budget, '预算');
   $('nav-inbox').innerHTML = navHTML(ICONS.inbox, '灵感');
+  $('nav-style').innerHTML = navHTML(ICONS.style, '搭配');
   $('top-ai').innerHTML = ICONS.ai;
   $('top-export').innerHTML = ICONS.export;
   $('top-import').innerHTML = ICONS.import;
@@ -1222,7 +1283,8 @@ function initChrome(){
     '<button data-act="nav" data-view="projects" data-tab="projects">' + ICONS.projects + '<span>企划</span></button>' +
     '<button data-act="nav" data-view="trips" data-tab="trips">' + ICONS.trip + '<span>出行</span></button>' +
     '<button data-act="nav" data-view="budget" data-tab="budget">' + ICONS.budget + '<span>预算</span></button>' +
-    '<button data-act="nav" data-view="inbox" data-tab="inbox">' + ICONS.inbox + '<span>灵感</span></button>';
+    '<button data-act="nav" data-view="inbox" data-tab="inbox">' + ICONS.inbox + '<span>灵感</span></button>' +
+    '<button data-act="nav" data-view="style" data-tab="style">' + ICONS.style + '<span>搭配</span></button>';
 }
 function switchView(v){
   state.view = v;
@@ -1246,7 +1308,7 @@ function refreshAll(force){
     return;
   }
   state.pendingRefresh = false;
-  ['home','cal','projects','trips','budget','inbox','habit'].forEach(function(v){
+  ['home','cal','projects','trips','budget','inbox','style','habit'].forEach(function(v){
     var sec = $('view-' + v);
     var on = v === state.view;
     sec.classList.toggle('active', on);
@@ -1256,6 +1318,7 @@ function refreshAll(force){
       else if(v === 'projects') renderProjects();
       else if(v === 'trips') renderTrips();
       else if(v === 'budget') renderBudget();
+      else if(v === 'style') renderStyle();
       else if(v === 'habit') renderHabit();
       else renderInbox();
     }
@@ -1746,6 +1809,261 @@ function compressImage(file, cb){
   };
   reader.readAsDataURL(file);
 }
+/* ================= 搭配（衣橱单品 + 搭配画板） ================= */
+var W_CATS = ['上装','下装','连衣裙／套装','外套','鞋子','包包','饰品'];
+var W_OWN = ['已拥有','未拥有'];
+var BOARD_W = 600, BOARD_H = 750;
+function wItems(){ return state.store.wardrobeItems || (state.store.wardrobeItems = []); }
+function wLooks(){ return state.store.looks || (state.store.looks = []); }
+function findWItem(id){ return wItems().filter(function(x){ return x.id === id; })[0]; }
+function findLook(id){ return wLooks().filter(function(x){ return x.id === id; })[0]; }
+function wClamp(v,min,max){ return Math.max(min, Math.min(v,max)); }
+
+function renderStyle(){
+  if(state.styleLookId){ renderLookEditor(); return; }
+  var tabs = '<div class="segmented style-tabs">' +
+    '<button class="' + (state.styleTab==='wardrobe'?'on':'') + '" data-act="style-tab" data-tab="wardrobe">衣橱</button>' +
+    '<button class="' + (state.styleTab==='looks'?'on':'') + '" data-act="style-tab" data-tab="looks">搭配</button></div>';
+  var miss = !!(SYNC && SYNC.missing && (SYNC.missing.wardrobeItems || SYNC.missing.looks));
+  var tip = miss ? '<div class="empty" style="margin-top:10px;text-align:left;line-height:1.6">云端「搭配」数据表还没建：现在内容只保存在本机。在 Supabase 执行一次 supabase/wardrobe_looks.sql 后，就会自动多设备同步。</div>' : '';
+  var body = state.styleTab === 'looks' ? looksListHTML() : wardrobeListHTML();
+  $('view-style').innerHTML = tabs + tip + body;
+}
+
+/* ---------- 衣橱 ---------- */
+function wardrobeFiltered(){
+  var f = state.wardrobeFilter, q = (f.q||'').trim().toLowerCase();
+  return wItems().filter(function(it){
+    if(!!it.archived !== !!f.archived) return false;
+    if(f.category && (it.category||'') !== f.category) return false;
+    if(f.ownership && (it.ownership||'') !== f.ownership) return false;
+    if(q && [it.name||'', it.category||''].join(' ').toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  }).sort(function(a,b){ return String(b.created||'').localeCompare(String(a.created||'')); });
+}
+function wardrobeListHTML(){
+  var f = state.wardrobeFilter, list = wardrobeFiltered();
+  var catOpts = '<option value="">全部分类</option>' + W_CATS.map(function(c){
+    return '<option value="'+c+'"' + (f.category===c?' selected':'') + '>'+c+'</option>'; }).join('') +
+    '<option value="未分类"' + (f.category==='未分类'?' selected':'') + '>未分类</option>';
+  var ownSeg = '<div class="segmented">' + ['','已拥有','未拥有'].map(function(o){
+    return '<button class="'+(f.ownership===o?'on':'')+'" data-act="wardrobe-own" data-own="'+o+'">'+(o||'全部')+'</button>'; }).join('') + '</div>';
+  var html = '<div class="proj-toolbar"><button class="btn btn-primary" data-act="wardrobe-add">' + ICONS.plus + '添加单品</button>' +
+    '<button class="btn btn-sm' + (f.archived?' btn-primary':'') + '" data-act="wardrobe-archive-toggle">' + (f.archived?'返回衣橱':'查看归档') + '</button>' +
+    '<span style="font-size:13px;color:var(--sub)">' + (f.archived?'归档中的单品':'拍照或从相册添加心爱的单品') + '</span></div>';
+  if(wItems().length){
+    html += '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">' +
+      '<input id="wardrobe-q" data-act="wardrobe-search" placeholder="搜索单品或分类" value="'+esc(f.q)+'" style="flex:1;min-width:150px">' +
+      '<select data-act="wardrobe-cat" style="width:auto;min-width:110px">'+catOpts+'</select>' + ownSeg + '</div>';
+  }
+  html += '<div id="w-grid-wrap">' + wardrobeGridHTML() + '</div>';
+  return html;
+}
+function wardrobeGridHTML(){
+  var f = state.wardrobeFilter, list = wardrobeFiltered();
+  if(!list.length){
+    return '<div class="empty" style="margin-top:12px">' + (f.archived?'暂无归档单品': (wItems().length?'没有符合条件的单品':'衣橱还是空的，点左上角「添加单品」开始')) + '</div>';
+  }
+  return '<div class="w-grid">' + list.map(wardrobeCard).join('') + '</div>';
+}
+function wardrobeCard(it){
+  var nm = it.name || it.category || '未命名单品';
+  var img = it.image ? '<img src="'+esc(it.image)+'" alt="">' : '<div class="w-ph"></div>';
+  return '<div class="card w-card" data-act="wardrobe-open" data-id="'+it.id+'">' + img +
+    '<div class="w-meta"><b>'+esc(nm)+'</b><span>'+(esc(it.category||'未分类'))+' · '+esc(it.ownership||'未设置')+'</span></div></div>';
+}
+function openWardrobeForm(id){
+  var it = id ? findWItem(id) : null;
+  state.tempWPhoto = it ? it.image : '';
+  var catOpts = '<option value="">未分类</option>' + W_CATS.map(function(c){
+    return '<option value="'+c+'"' + (it&&it.category===c?' selected':'') + '>'+c+'</option>'; }).join('');
+  var photoBlock = state.tempWPhoto
+    ? '<div class="w-photo-preview"><img src="'+esc(state.tempWPhoto)+'" id="w-preview"></div>'
+    : '<div class="w-photo-preview ph" id="w-preview">还没有照片</div>';
+  openModal('<h3>'+(it?'编辑单品':'添加单品')+'</h3>' +
+    '<form data-form="wardrobe" id="form-wardrobe">' +
+    '<input type="hidden" data-field="id" value="'+(it?it.id:'')+'">' +
+    photoBlock +
+    '<button type="button" class="btn btn-sm" data-act="wardrobe-photo" style="margin:8px 0 12px">' + (it?'更换照片':'选择照片') + '</button>' +
+    '<label>单品名称</label><input data-field="name" value="'+esc(it?it.name||'':'')+'" placeholder="如：奶油色风衣">' +
+    '<label>分类</label><select data-field="category">'+catOpts+'</select>' +
+    '<label>拥有状态</label><select data-field="ownership">' + W_OWN.map(function(o){
+      return '<option' + ((it?it.ownership:o)===(o)?' selected':'')+'>'+o+'</option>'; }).join('') + '</select>' +
+    (it ? '<label class="row" style="margin-top:10px;gap:8px"><input type="checkbox" data-field="archived" style="width:18px;height:18px"'+(it.archived?' checked':'')+'> 放入归档</label>' : '') +
+    '<input type="file" id="w-file" accept="image/*" style="display:none">' +
+    '</form><div class="m-ops">' + (it?'<button class="btn btn-soft-danger" data-act="wardrobe-del" data-id="'+it.id+'">删除</button>':'') +
+    '<button class="btn" data-act="overlay-close">取消</button>' +
+    '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-wardrobe">保存</button></div>');
+}
+function wPhotoChanged(src){
+  state.tempWPhoto = src || '';
+  var box = $('w-preview');
+  if(box && src){ box.className = 'w-photo-preview'; box.innerHTML = '<img src="'+esc(src)+'" id="w-preview">'; }
+  else if(box){ box.className = 'w-photo-preview ph'; box.textContent = '还没有照片'; }
+}
+
+/* ---------- 搭配列表 ---------- */
+function looksListHTML(){
+  var looks = wLooks().slice().sort(function(a,b){ return String(b.created||'').localeCompare(String(a.created||'')); });
+  var html = '<div class="proj-toolbar"><button class="btn btn-primary" data-act="look-new">' + ICONS.plus + '新建搭配</button>' +
+    '<span style="font-size:13px;color:var(--sub)">从衣橱挑单品，在画板上摆出整套造型</span></div>';
+  if(!looks.length){
+    html += '<div class="empty" style="margin-top:12px">还没有搭配，点左上角「新建搭配」开始</div>';
+  } else {
+    html += '<div class="look-grid">' + looks.map(lookCard).join('') + '</div>';
+  }
+  return html;
+}
+function lookCard(l){
+  var cov = l.cover ? '<img src="'+esc(l.cover)+'" alt="">' : '<div class="look-ph">' + (l.pieces&&l.pieces.length?l.pieces.length+' 件':'空搭配') + '</div>';
+  return '<div class="card look-card" data-act="look-open" data-id="'+l.id+'">' + cov +
+    '<div class="w-meta"><b>'+esc(l.title||'未命名搭配')+'</b><span>'+((l.pieces||[]).length)+' 件单品</span></div></div>';
+}
+
+/* ---------- 搭配画板编辑器 ---------- */
+function renderLookEditor(){
+  var d = state.lookDraft;
+  if(!d || d.id !== state.styleLookId){
+    var l = findLook(state.styleLookId);
+    if(!l){ state.styleLookId = null; renderStyle(); return; }
+    d = state.lookDraft = JSON.parse(JSON.stringify({ id:l.id, title:l.title||'', status:l.status||'saved', pieces:l.pieces||[], cover:l.cover||'', created:l.created||'' }));
+  }
+  var piecesHtml = d.pieces.map(function(p){
+    var it = findWItem(p.item);
+    var img = it && it.image ? '<img src="'+esc(it.image)+'" alt="" draggable="false">' : '';
+    var sel = state.lookSel === p.id ? ' sel' : '';
+    return '<div class="board-piece'+sel+'" data-pid="'+p.id+'" style="left:'+(p.x/BOARD_W*100)+'%;top:'+(p.y/BOARD_H*100)+'%;width:'+(p.w/BOARD_W*100)+'%;height:'+(p.h/BOARD_H*100)+'%;z-index:'+p.z+'">'+img+'</div>';
+  }).join('');
+  var active = d.pieces.filter(function(p){ return p.id === state.lookSel; })[0];
+  var html = '<div class="look-editor">' +
+    '<div class="detail-h"><button class="icon-btn" data-act="look-back" title="返回">' + ICONS.back + '</button>' +
+    '<div style="flex:1;min-width:0"><input id="look-title" class="look-title-input" placeholder="搭配名称（选填）" value="'+esc(d.title)+'"></div>' +
+    '<button class="btn btn-sm btn-primary" data-act="look-save">保存搭配</button></div>' +
+    '<div class="board" id="look-board">' + (d.pieces.length?piecesHtml:'<div class="board-hint">从下方「添加单品」把衣服摆到画板上</div>') + '</div>' +
+    '<div class="look-tools">' +
+    '<button class="btn btn-sm" data-act="look-add-item">' + ICONS.plus + '添加单品</button>' +
+    (active ? '<button class="btn btn-sm" data-act="look-smaller">缩小</button><button class="btn btn-sm" data-act="look-larger">放大</button>' +
+      '<button class="btn btn-sm" data-act="look-front">置顶</button><button class="btn btn-sm" data-act="look-back-layer">置底</button>' +
+      '<button class="btn btn-sm btn-soft-danger" data-act="look-remove">移除</button>' : '') +
+    '<button class="btn btn-sm" data-act="look-del">删除搭配</button>' +
+    '</div>' +
+    '<div class="form-tip" style="margin-top:8px;font-size:12.5px;color:var(--sub)">拖动摆放 · 点选后可放大缩小 / 调整层级 · 保存时自动生成封面</div>' +
+    '</div>';
+  $('view-style').innerHTML = html;
+  bindBoardDrag();
+}
+function boardAddItem(){
+  var d = state.lookDraft; if(!d) return;
+  var items = wItems().filter(function(it){ return !it.archived; });
+  if(!items.length){ showToast('衣橱里还没有单品，先去「衣橱」添加'); return; }
+  var choices = items.map(function(it){
+    return '<button class="w-choice" type="button" data-act="look-pick" data-id="'+it.id+'">' +
+      (it.image?'<img src="'+esc(it.image)+'" alt="">':'<span class="w-ph"></span>') +
+      '<span>'+esc(it.name||it.category||'未命名单品')+'</span></button>';
+  }).join('');
+  openModal('<h3>从衣橱选择单品</h3><div class="w-choices">'+choices+'</div>' +
+    '<div class="m-ops"><button class="btn" data-act="overlay-close">关闭</button></div>');
+}
+function boardPickItem(itemId){
+  var d = state.lookDraft; if(!d) return;
+  var offset = (d.pieces.length % 5) * 26;
+  var z = 0; d.pieces.forEach(function(p){ if(p.z >= z) z = p.z + 1; });
+  var pid = uid();
+  d.pieces.push({ id:pid, item:itemId, x:45+offset, y:70+offset, w:240, h:300, z:z });
+  state.lookSel = pid;
+  closeModal();
+  renderLookEditor();
+}
+function boardAdjust(kind){
+  var d = state.lookDraft; if(!d) return;
+  var p = d.pieces.filter(function(x){ return x.id === state.lookSel; })[0]; if(!p) return;
+  if(kind === 'remove'){ d.pieces = d.pieces.filter(function(x){ return x.id !== p.id; }); state.lookSel = null; }
+  else if(kind === 'front' || kind === 'back'){
+    var rest = d.pieces.filter(function(x){ return x.id !== p.id; }).sort(function(a,b){ return a.z-b.z; });
+    var arr = kind === 'front' ? rest.concat([p]) : [p].concat(rest);
+    arr.forEach(function(x,i){ x.z = i; });
+  } else {
+    var factor = kind === 'larger' ? 1.15 : 0.87;
+    var minSide = 42;
+    var ratio = wClamp(factor, Math.min(1, minSide/Math.min(p.w,p.h)), Math.min(BOARD_W/p.w, BOARD_H/p.h));
+    var w = p.w*ratio, h = p.h*ratio;
+    p.x = wClamp(p.x + (p.w-w)/2, 0, Math.max(0, BOARD_W-w));
+    p.y = wClamp(p.y + (p.h-h)/2, 0, Math.max(0, BOARD_H-h));
+    p.w = w; p.h = h;
+  }
+  renderLookEditor();
+}
+var lookDrag = null;
+function bindBoardDrag(){
+  var board = $('look-board'); if(!board) return;
+  var scale = function(){ return BOARD_W / board.getBoundingClientRect().width; };
+  Array.prototype.forEach.call(board.querySelectorAll('.board-piece'), function(el){
+    var pid = el.getAttribute('data-pid');
+    var p = state.lookDraft.pieces.filter(function(x){ return x.id === pid; })[0];
+    var start = null;
+    function down(e){
+      e.preventDefault();
+      state.lookSel = pid;
+      var pt = e.touches ? e.touches[0] : e;
+      start = { x:pt.clientX, y:pt.clientY, ox:p.x, oy:p.y, sc:scale(), moved:false };
+      Array.prototype.forEach.call(board.querySelectorAll('.board-piece'), function(x){ x.classList.toggle('sel', x.getAttribute('data-pid')===pid); });
+    }
+    function move(e){
+      if(!start) return;
+      e.preventDefault();
+      var pt = e.touches ? e.touches[0] : e;
+      var dx = (pt.clientX - start.x) * start.sc, dy = (pt.clientY - start.y) * start.sc;
+      if(Math.abs(dx)+Math.abs(dy) > 2) start.moved = true;
+      p.x = wClamp(start.ox + dx, 0, Math.max(0, BOARD_W - p.w));
+      p.y = wClamp(start.oy + dy, 0, Math.max(0, BOARD_H - p.h));
+      el.style.left = (p.x/BOARD_W*100)+'%'; el.style.top = (p.y/BOARD_H*100)+'%';
+    }
+    function up(){ if(start && start.moved){ renderLookEditor(); } else if(start){ renderLookEditor(); } start = null; }
+    el.addEventListener('mousedown', down); el.addEventListener('touchstart', down, {passive:false});
+    el.addEventListener('mousemove', move); el.addEventListener('touchmove', move, {passive:false});
+    el.addEventListener('mouseup', up); el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
+    el.addEventListener('mouseleave', function(){ if(start){ up(); } });
+  });
+}
+function saveLookCover(cb){
+  var d = state.lookDraft; if(!d) return cb(null);
+  var cv = document.createElement('canvas'); cv.width = BOARD_W; cv.height = BOARD_H;
+  var ctx = null; try { ctx = cv.getContext('2d'); } catch(e){ ctx = null; }
+  if(!ctx){ cb(null); return; }
+  ctx.fillStyle = '#f3efe6'; ctx.fillRect(0,0,BOARD_W,BOARD_H);
+  var pieces = d.pieces.slice().sort(function(a,b){ return a.z-b.z; });
+  var idx = 0;
+  function next(){
+    if(idx >= pieces.length){ cb(cv.toDataURL('image/jpeg', 0.82)); return; }
+    var p = pieces[idx++];
+    var it = findWItem(p.item);
+    if(!it || !it.image){ next(); return; }
+    var img = new Image();
+    img.onload = function(){
+      var s = Math.min(p.w/img.width, p.h/img.height);
+      var w = img.width*s, h = img.height*s;
+      ctx.drawImage(img, p.x + (p.w-w)/2, p.y + (p.h-h)/2, w, h);
+      next();
+    };
+    img.onerror = function(){ next(); };
+    img.src = it.image;
+  }
+  next();
+}
+function saveLook(){
+  var d = state.lookDraft; if(!d) return;
+  if(!d.pieces.length){ showToast('先添加至少一件单品'); return; }
+  var title = (($('look-title')||{}).value || '').trim().slice(0,80);
+  saveLookCover(function(cover){
+    var ex = findLook(d.id);
+    var rec = { id:d.id, title:title || '未命名搭配', status:'saved', pieces:d.pieces.map(function(p){ return {id:p.id,item:p.item,x:Math.round(p.x),y:Math.round(p.y),w:Math.round(p.w),h:Math.round(p.h),z:p.z}; }), cover:cover || (ex&&ex.cover)||'', created:(ex&&ex.created)|| d.created || todayStr() };
+    if(ex){ wLooks()[wLooks().indexOf(ex)] = rec; }
+    else { wLooks().unshift(rec); }
+    state.lookDraft = null; state.styleLookId = null; state.lookSel = null;
+    saveStore(); refreshAll(); showToast('搭配已保存');
+  });
+}
+
 /* ---------- 出行（企划下属的路线规划 + 节点方案对比） ---------- */
 var NODE_TYPES = ['交通','住宿','活动','餐饮'];
 var NODE_COLORS = {交通:'#3d5e94', 住宿:'#77539e', 活动:'#c17a3a', 餐饮:'#c25b3a'};
@@ -3073,6 +3391,49 @@ function handleAction(act, el){
         saveStore(); closeModal(); refreshAll(); showToast('已删除');
       });
       break;
+    case 'style-tab': state.styleTab = el.getAttribute('data-tab') || 'wardrobe'; state.styleLookId = null; state.lookDraft = null; state.lookSel = null; refreshAll(true); break;
+    case 'wardrobe-add': openWardrobeForm(null); break;
+    case 'wardrobe-open': openWardrobeForm(id); break;
+    case 'wardrobe-photo': { var wf = $('w-file'); if(wf) wf.click(); break; }
+    case 'wardrobe-archive-toggle': state.wardrobeFilter.archived = !state.wardrobeFilter.archived; refreshAll(true); break;
+    case 'wardrobe-own': state.wardrobeFilter.ownership = el.getAttribute('data-own') || ''; refreshAll(true); break;
+    case 'wardrobe-del':
+      confirmBox('删除这件单品？已保存搭配里引用它的位置会留空。', function(){
+        st.wardrobeItems = wItems().filter(function(x){ return x.id !== id; });
+        saveStore(); closeModal(); refreshAll(true); showToast('已删除');
+      });
+      break;
+    case 'look-new': {
+      var nid = uid();
+      state.styleLookId = nid;
+      state.lookDraft = { id:nid, title:'', status:'saved', pieces:[], cover:'', created:todayStr() };
+      state.lookSel = null;
+      refreshAll(true);
+      break;
+    }
+    case 'look-open': state.styleLookId = id; state.lookDraft = null; state.lookSel = null; refreshAll(true); break;
+    case 'look-back': {
+      var isNewLook = !findLook(state.styleLookId);
+      var discard = function(){ state.styleLookId = null; state.lookDraft = null; state.lookSel = null; refreshAll(true); };
+      if(isNewLook && state.lookDraft && state.lookDraft.pieces.length) confirmBox('返回将丢弃这套未保存的搭配，确定？', discard);
+      else discard();
+      break;
+    }
+    case 'look-add-item': boardAddItem(); break;
+    case 'look-pick': boardPickItem(id); break;
+    case 'look-smaller': boardAdjust('smaller'); break;
+    case 'look-larger': boardAdjust('larger'); break;
+    case 'look-front': boardAdjust('front'); break;
+    case 'look-back-layer': boardAdjust('back'); break;
+    case 'look-remove': boardAdjust('remove'); break;
+    case 'look-save': saveLook(); break;
+    case 'look-del':
+      confirmBox('删除这套搭配？衣橱单品会保留。', function(){
+        st.looks = wLooks().filter(function(x){ return x.id !== id; });
+        state.styleLookId = null; state.lookDraft = null; state.lookSel = null;
+        saveStore(); closeModal(); refreshAll(true); showToast('已删除');
+      });
+      break;
     case 'trip-new': openTripForm(null); break;
     case 'trip-new-for': openTripForm(null, id); break;
     case 'trip-edit': openTripForm(id); break;
@@ -3337,6 +3698,22 @@ function handleSubmit(form){
     if(!isQuickIdea) state.ideaImgs = [];
     saveStore(); closeModal(); refreshAll();
     showToast('已存入灵感箱');
+  } else if(kind === 'wardrobe'){
+    var wId = fv(form, 'id');
+    var wName = fv(form, 'name').trim();
+    var wCat = fv(form, 'category');
+    var wOwn = fv(form, 'ownership') || '已拥有';
+    var wArch = !!fv(form, 'archived');
+    var wImg = state.tempWPhoto || '';
+    if(!wImg){ showToast('请先选择照片'); return; }
+    if(wId){
+      var wex = findWItem(wId); if(!wex) return;
+      wex.name = wName; wex.category = wCat; wex.ownership = wOwn; wex.image = wImg; wex.archived = wArch;
+    } else {
+      wItems().unshift({ id:uid(), name:wName, category:wCat, ownership:wOwn, image:wImg, archived:false, created:todayStr() });
+    }
+    state.tempWPhoto = '';
+    saveStore(); closeModal(); refreshAll(true); showToast('已保存');
   } else if(kind === 'trip'){
     var tdest = fv(form, 'dest').trim();
     if(!tdest){ showToast('请填写目的地'); return; }
@@ -3533,9 +3910,25 @@ function bindEvents(){
     state.queryCaret = el.selectionStart;
     refreshAll(true);
   });
+  document.addEventListener('input', function(e){
+    if(e.target && e.target.id === 'wardrobe-q'){
+      state.wardrobeFilter.q = e.target.value;
+      var wg = $('w-grid-wrap'); if(wg) wg.innerHTML = wardrobeGridHTML();   // 只重绘网格，保住输入焦点
+    }
+  });
   document.addEventListener('change', function(e){
     var el = e.target.closest ? e.target.closest('[data-act="node-type"]') : null;
     if(el){ applyNodeTypeUI(el.value); }
+  });
+  document.addEventListener('change', function(e){
+    if(e.target && e.target.id === 'w-file'){
+      var wf = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if(wf) compressImage(wf, function(src){ if(src) wPhotoChanged(src); });
+      return;
+    }
+    var wc = e.target && e.target.closest ? e.target.closest('[data-act="wardrobe-cat"]') : null;
+    if(wc){ state.wardrobeFilter.category = wc.value; var wg2 = $('w-grid-wrap'); if(wg2) wg2.innerHTML = wardrobeGridHTML(); }
   });
   document.addEventListener('submit', function(e){
     var f = e.target;
@@ -3617,6 +4010,8 @@ function startApp(){
   }
   SYNC.snap = _sn;
   if(!Array.isArray(state.store.trips)) state.store.trips = [];   // 旧数据兜底
+  if(!Array.isArray(state.store.wardrobeItems)) state.store.wardrobeItems = [];
+  if(!Array.isArray(state.store.looks)) state.store.looks = [];
   if(!Array.isArray(state.store.costs)) state.store.costs = [];
   if(!Array.isArray(state.store.habits)) state.store.habits = [];
   if(!Array.isArray(state.store.diaries)) state.store.diaries = [];
