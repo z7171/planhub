@@ -339,6 +339,16 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .idea-full{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.75;max-height:46vh;overflow:auto}
 .img-viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 .img-viewer img{max-width:100%;max-height:100%;object-fit:contain}
+/* 灵感大图浏览（左右滑动切换） */
+.gallery-viewer{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:130;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden}
+.gv-img{max-width:100%;max-height:92vh;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.gv-count{position:absolute;top:14px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;background:rgba(255,255,255,.16);padding:4px 12px;border-radius:99px}
+.gv-close{position:absolute;top:10px;right:12px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center}
+.gv-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:30px;line-height:1;display:flex;align-items:center;justify-content:center;padding-bottom:4px}
+.gv-nav.prev{left:12px}.gv-nav.next{right:12px}
+.gv-dots{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:80%;overflow:hidden}
+.gv-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);flex:0 0 auto}
+.gv-dots i.on{background:#fff}
 @media(max-width:768px){.idea-grid{grid-template-columns:repeat(2,1fr)}.idea-cover{height:112px}.idea-gallery{grid-template-columns:repeat(2,1fr)}}
 /* ---------- 企划 ---------- */
 .proj-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
@@ -1440,7 +1450,7 @@ function renderHome(){
   html += '<div class="sec"><div class="sec-h">灵感集<span class="cnt">' + ideas.length + '</span><button class="more" data-act="nav" data-view="inbox">查看全部 ›</button></div><div class="card">' +
     (ideas.length ? ideas.slice(-3).reverse().map(function(i){
       var txt = i.title || String(i.content || '').split('\n')[0].slice(0, 20) || '未命名灵感集';
-      return '<div class="item-row" style="cursor:pointer" data-act="idea-open" data-id="' + i.id + '"><div class="item-title" style="flex:1">' + esc(txt) + '</div><span class="chip chip-gray">' + ideaImages(i).length + ' 张图</span></div>';
+      return '<div class="item-row" style="cursor:pointer" data-act="idea-open" data-id="' + i.id + '"><div class="item-title" style="flex:1">' + esc(txt) + '</div><span class="chip chip-blue">灵感</span></div>';
     }).join('') : '<div class="empty">还没有灵感集，去「灵感」页收集吧</div>') + '</div></div>';
   $('view-home').innerHTML = html;
 }
@@ -1713,7 +1723,6 @@ function ideaSetCard(i){
     '<div class="iset-body"><div class="iset-name">' + esc(title) + '</div>' +
     '<div class="iset-meta">' +
     (pj ? '<span class="chip chip-teal">' + esc(pj) + '</span>' : '<span class="chip chip-gray">未关联企划</span>') +
-    '<span class="chip chip-gray">' + imgs.length + ' 张图</span>' +
     tags.slice(0, 2).map(function(t){ return '<span class="chip chip-gray">#' + esc(t) + '</span>'; }).join('') +
     '</div></div></div>';
 }
@@ -1754,7 +1763,6 @@ function renderIdeaDetail(){
     '<div style="flex:1;min-width:0"><h2 style="margin:0;font-size:20px">' + esc(i.title || '未命名灵感集') + '</h2>' +
     '<div class="item-sub" style="margin-top:6px">' +
     (pj ? '<span class="chip chip-teal">' + esc(pj) + '</span>' : '<span class="chip chip-gray">未关联企划</span>') +
-    '<span class="chip chip-gray">' + imgs.length + ' 张图</span>' +
     tags.map(function(t){ return '<span class="chip chip-gray">#' + esc(t) + '</span>'; }).join('') +
     (i.created ? '<span class="chip chip-gray">' + fmtCN(i.created) + '</span>' : '') +
     '</div></div>' +
@@ -1762,7 +1770,7 @@ function renderIdeaDetail(){
     '<button class="btn btn-sm btn-soft-danger" data-act="idea-del" data-id="' + i.id + '">' + ICONS.trash + '删除</button>' +
     '</div>';
 
-  html += '<div class="sec"><div class="sec-h">图片<span class="cnt">' + imgs.length + '</span></div>' +
+  html += '<div class="sec"><div class="sec-h">图片</div>' +
     (imgs.length ? '<div class="album idea-album">' + imgs.map(function(src, idx){
       return '<div class="album-cell" data-act="idea-img-view" data-id="' + i.id + '" data-idx="' + idx + '"><img src="' + esc(src) + '" alt=""></div>';
     }).join('') + '</div>' : '<div class="empty">这个灵感集还没有图片，点右上角「编辑」补充</div>') + '</div>';
@@ -1791,7 +1799,7 @@ function openIdeaNew(){
     '<label>标签</label><input data-field="tag" placeholder="多个用逗号分隔，如：摄影,旅拍">' +
     '<label>关联企划</label><select data-field="projectId">' + projSel + '</select>' +
     '<label>描述 / 备注</label><textarea data-field="content" style="min-height:90px" placeholder="想法、参考、待研究…（链接会自动识别）"></textarea>' +
-    '<label style="margin-top:12px">图片（最多 6 张）</label>' +
+    '<label style="margin-top:12px">图片</label>' +
     '<div class="idea-imgs" id="idea-imgs">' + ideaThumbsHTML(state.ideaImgs, 'idea-img-del', 'idea-img-add') + '</div>' +
     '<input type="file" id="idea-file" accept="image/*" multiple style="display:none">' +
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
@@ -1811,7 +1819,7 @@ function openIdeaEdit(id){
     '<label>标签</label><input data-field="tag" placeholder="多个用逗号分隔" value="' + esc(i.tag || '') + '">' +
     '<label>内容</label><textarea data-field="content" style="min-height:110px">' + esc(i.content || '') + '</textarea>' +
     '<label>关联企划</label><select data-field="projectId">' + projSel + '</select>' +
-    '<label style="margin-top:12px">照片（最多 6 张）</label>' +
+    '<label style="margin-top:12px">照片</label>' +
     '<div class="idea-imgs" id="idea-edit-imgs">' + (state.ideaEditImgs || []).map(function(src, idx){
       return '<div class="thumb"><img src="' + esc(src) + '"><button type="button" class="thumb-x" data-act="idea-edit-img-del" data-idx="' + idx + '">×</button></div>';
     }).join('') + '<button type="button" class="thumb-add" data-act="idea-edit-img-add">+<span>照片</span></button></div>' +
@@ -1819,13 +1827,55 @@ function openIdeaEdit(id){
     '</form><div class="m-ops"><button class="btn" data-act="overlay-close">取消</button>' +
     '<button class="btn btn-primary" type="button" data-act="modal-save" data-form="form-idea-edit">保存</button></div>');
 }
-function ideaImageView(src){
+/* 灵感大图浏览：支持左右滑动/按钮/键盘切换 */
+var galleryState = null;
+function ideaGallery(imgs, idx){
+  imgs = (imgs || []).filter(Boolean);
+  if(!imgs.length) return;
+  galleryState = { imgs: imgs, i: Math.max(0, Math.min(Number(idx)||0, imgs.length-1)) };
   var box = document.createElement('div');
-  box.className = 'img-viewer';
-  box.innerHTML = '<img src="' + src + '">';
-  box.addEventListener('click', function(){ box.remove(); });
+  box.className = 'gallery-viewer'; box.id = 'gallery-viewer';
   document.body.appendChild(box);
+  renderGallery();
 }
+function galleryGo(delta){
+  if(!galleryState) return;
+  var ni = galleryState.i + delta;
+  if(ni < 0 || ni >= galleryState.imgs.length) return;
+  galleryState.i = ni; renderGallery();
+}
+function closeGallery(){ var b = $('gallery-viewer'); if(b) b.remove(); galleryState = null; }
+function renderGallery(){
+  var box = $('gallery-viewer'); if(!box || !galleryState) return;
+  var g = galleryState;
+  box.innerHTML =
+    '<div class="gv-count">' + (g.i+1) + ' / ' + g.imgs.length + '</div>' +
+    '<button class="gv-close" data-gv="close" aria-label="关闭">×</button>' +
+    (g.i > 0 ? '<button class="gv-nav prev" data-gv="prev" aria-label="上一张">‹</button>' : '') +
+    (g.i < g.imgs.length-1 ? '<button class="gv-nav next" data-gv="next" aria-label="下一张">›</button>' : '') +
+    '<img class="gv-img" src="' + esc(g.imgs[g.i]) + '" alt="">' +
+    (g.imgs.length > 1 ? '<div class="gv-dots">' + g.imgs.map(function(_, k){ return '<i class="' + (k===g.i?'on':'') + '"></i>'; }).join('') + '</div>' : '');
+  if(!box.__bound){
+    box.__bound = true;
+    box.addEventListener('click', function(e){
+      var t = e.target && e.target.closest ? e.target.closest('[data-gv]') : null;
+      if(t){ var a = t.getAttribute('data-gv'); if(a==='close') closeGallery(); else if(a==='prev') galleryGo(-1); else if(a==='next') galleryGo(1); return; }
+      if(e.target === box) closeGallery();   // 点背景关闭
+    });
+    var sx = 0, sy = 0;
+    box.addEventListener('touchstart', function(e){ var t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, {passive:true});
+    box.addEventListener('touchend', function(e){
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) galleryGo(dx < 0 ? 1 : -1);   // 左滑下一张，右滑上一张
+    }, {passive:true});
+  }
+}
+document.addEventListener('keydown', function(e){
+  if(!galleryState) return;
+  if(e.key === 'ArrowLeft') galleryGo(-1);
+  else if(e.key === 'ArrowRight') galleryGo(1);
+  else if(e.key === 'Escape') closeGallery();
+});
 /* 图片压缩：最长边 1400，JPEG 0.82，避免 base64 过大 */
 function compressImage(file, cb){
   var reader = new FileReader();
@@ -1837,6 +1887,26 @@ function compressImage(file, cb){
       var c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = function(){ cb(null); };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+/* 灵感图片：上传时自动居中裁剪成正方形（4 宫格/相册统一为 1:1），再压缩，JPEG 0.82 */
+function compressImageSquare(file, cb){
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var img = new Image();
+    img.onload = function(){
+      var side = Math.min(img.width, img.height);
+      if(!side){ cb(null); return; }
+      var out = Math.min(side, 1200);
+      var sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+      var c = document.createElement('canvas');
+      c.width = out; c.height = out;
+      c.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, out, out);
       cb(c.toDataURL('image/jpeg', 0.82));
     };
     img.onerror = function(){ cb(null); };
@@ -3422,7 +3492,7 @@ function handleAction(act, el){
     case 'idea-img-view': {
       var iv = st.ideas.filter(function(x){ return x.id === id; })[0];
       var arr = ideaImages(iv), ix = Number(el.getAttribute('data-idx'));
-      if(arr[ix]) ideaImageView(arr[ix]);
+      ideaGallery(arr, ix);   // 大图浏览：可左右滑动/按钮切换
       break;
     }
     case 'idea-del':
@@ -4010,16 +4080,19 @@ function bindEvents(){
       if(!files.length) return;
       var target = isEdit ? 'ideaEditImgs' : 'ideaImgs';
       state[target] = state[target] || [];
-      var room = 6 - state[target].length;
-      if(room <= 0){ showToast('最多 6 张照片'); return; }
-      files.slice(0, room).forEach(function(f){
-        compressImage(f, function(src){
-          if(!src) return;
-          state[target].push(src);
-          if(isEdit && state.ideaEditId){ openIdeaEdit(state.ideaEditId); }
-          else { var nb = $('idea-imgs'); if(nb) nb.innerHTML = ideaThumbsHTML(state.ideaImgs, 'idea-img-del', 'idea-img-add'); }
+      var boxId = isEdit ? 'idea-edit-imgs' : 'idea-imgs';
+      var delAct = isEdit ? 'idea-edit-img-del' : 'idea-img-del';
+      var addAct = isEdit ? 'idea-edit-img-add' : 'idea-img-add';
+      function repaint(){ var nb = $(boxId); if(nb) nb.innerHTML = ideaThumbsHTML(state[target], delAct, addAct); }
+      // 不限张数；灵感图片自动居中裁剪成正方形；串行处理避免一次几十张卡死
+      var qi = 0;
+      (function step(){
+        if(qi >= files.length){ showToast('已添加 ' + files.length + ' 张'); return; }
+        compressImageSquare(files[qi++], function(src){
+          if(src){ state[target].push(src); repaint(); }
+          step();
         });
-      });
+      })();
     }
   });
   $('import-file').addEventListener('change', function(e){
