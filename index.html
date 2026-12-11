@@ -3194,9 +3194,30 @@ function handleSubmit(form){
     var qp = form.getAttribute('data-project'), qg = form.getAttribute('data-group');
     if(!qt) return;
     if(!qp){ showToast('缺少所属企划'); return; }
-    st.tasks.push({id:uid(), projectId:qp, group:qg || '未分组', title:qt, done:false, exec:'未开始',
-      due:'', milestone:false, priority:'', estFee:null, note:'', demo:false, created:todayStr()});
-    saveStore(); refreshAll();
+    var qgroup = qg || '未分组';
+    var nt = {id:uid(), projectId:qp, group:qgroup, title:qt, done:false, exec:'未开始',
+      due:'', milestone:false, priority:'', estFee:null, note:'', demo:false, created:todayStr()};
+    st.tasks.push(nt);
+    saveStore();
+    // 回车连续添加：输入框要保持焦点，不能整体重绘（会丢焦点 + 滚动跳回顶部）。
+    // 直接在「本分组」的表单前插入新行，输入框清空后继续等待下一次回车；分组计数同步更新。
+    var qcard = form.parentNode;
+    if(qcard){
+      Array.prototype.slice.call(qcard.children).forEach(function(el){
+        if(el.classList && el.classList.contains('empty')) el.remove();   // 移除“没有未完成事项”空态
+      });
+      form.insertAdjacentHTML('beforebegin', taskRow(nt, {ops:true}));
+      var qgh = qcard.previousElementSibling;
+      if(qgh && qgh.classList && qgh.classList.contains('group-h')){
+        var cntEl = qgh.querySelector('.cnt');
+        if(cntEl){
+          var gAll = st.tasks.filter(function(t){ return t.projectId === qp && (t.group || '未分组') === qgroup; });
+          cntEl.textContent = gAll.filter(function(t){ return t.done; }).length + '/' + gAll.length;
+        }
+      }
+    } else {
+      refreshAll(true);   // 极端情况：找不到容器时兜底强制重绘
+    }
     var inp = form.querySelector('[data-field="title"]');
     if(inp){ inp.value = ''; inp.focus(); }
   } else if(kind === 'new-group'){
@@ -3205,7 +3226,7 @@ function handleSubmit(form){
     var np = form.getAttribute('data-project');
     st.tasks.push({id:uid(), projectId:np, group:gn, title:'（空事项，可编辑）', done:false, exec:'未开始',
       due:'', milestone:false, priority:'', estFee:null, note:'占位事项，可修改或删除', demo:false, created:todayStr()});
-    saveStore(); refreshAll(); showToast('分组已创建');
+    saveStore(); refreshAll(true); showToast('分组已创建');   // 强制重绘：否则输入框聚焦时新分组不显示
   } else if(kind === 'goal'){
     var gp = findProject(state.projectId);
     var gname = fv(form, 'name');
@@ -3235,7 +3256,7 @@ function handleSubmit(form){
     if(!hn){ showToast('请填写习惯名称'); return; }
     state.store.habits = state.store.habits || [];
     state.store.habits.push({ id: uid(), name: hn, records: {}, demo: false, created: todayStr() });
-    saveStore(); form.reset(); refreshAll(); showToast('习惯已添加');
+    saveStore(); form.reset(); refreshAll(true); showToast('习惯已添加');   // 强制重绘：否则输入框聚焦时新习惯不显示
   } else if(kind === 'diary'){
     var dDate = fv(form, 'date') || todayStr();
     var dBody = fv(form, 'content').replace(/\r/g, '');
