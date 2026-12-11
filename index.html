@@ -932,13 +932,19 @@ function applyServer(kind, rows){
     }
     if(cur && cur.demo) rec.demo = true;   // 保留本地示例标记
     if(cur){
-      // 本地有未推送的修改（与快照不一致）→ 保留本地，绝不静默覆盖
       var snapStr = SYNC.snap[kind][r.id];
-      var dirty = snapStr === undefined || snapStr !== jrec(cur);
-      if(dirty) return;   // 保留本地未同步修改（forEach 回调中用 return）
-      // 本机与上次同步时一致（干净）→ 服务端就是最新的，直接采用。
-      // 这里不再比较 updated_at：它来自「各设备自己的时钟」，
-      // 手机/电脑时钟有偏差时会导致永远拒绝对方的更新（这就是“时好时坏不同步”的主因）。
+      if(snapStr === undefined){
+        // 同步基准里没有这条 → 无法判断本机是否真的改过（多为基准丢失 / 首次同步 / 换设备）。
+        // 数据安全优先：直接采用云端，绝不用来历不明的本机旧数据覆盖云端。
+        // 否则手机会拿旧的「未完成」把电脑已勾选的「已完成」整批盖掉（并打上同一个时间戳）。
+        st[kind][idx] = rec;
+        SYNC.snap[kind][rec.id] = jrec(rec);
+        return;
+      }
+      // 基准存在且与本机一致（干净）→ 服务端就是最新的，直接采用；
+      // 不一致 → 本机确有未推送修改，保留本机。
+      // 这里不比较 updated_at：它来自「各设备自己的时钟」，时钟偏差会导致永远拒绝对方的更新。
+      if(snapStr !== jrec(cur)) return;   // 保留本地未同步修改（forEach 回调中用 return）
       st[kind][idx] = rec;
       SYNC.snap[kind][rec.id] = jrec(rec);
     } else {
