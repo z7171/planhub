@@ -638,7 +638,9 @@ function importJSON(file, cb){
       s.tasks = s.tasks || []; s.events = s.events || []; s.ideas = s.ideas || [];
       s.trips = s.trips || []; s.costs = s.costs || []; s.habits = s.habits || []; s.diaries = s.diaries || [];
       s.meta = s.meta || {};
-      ensureDefaultProject(); saveStore(); refreshAll();
+      ensureDefaultProject();
+      SYNC.snap = null; SYNC.dead = {}; saveSnap();   // 重置同步基准：导入只做新增/覆盖，不触发批量删除
+      saveStore(); refreshAll();
       showToast('导入成功：' + s.projects.length + ' 个企划');
       if(cb) cb(true);
     }catch(e){ showToast('导入失败：文件格式不正确'); if(cb) cb(false); }
@@ -3525,7 +3527,19 @@ function startApp(){
   SYNC.snap = null; SYNC.dead = {};
   state.store = loadStore();
   if(!state.store) state.store = blankStore();
-  SYNC.snap = loadSnap();   // 恢复上次同步基准，避免重开后误判本机为“脏数据”
+  // 恢复上次同步基准，避免重开后误判本机为“脏数据”；
+  // 但若本机记录数明显少于快照（浏览器被清空 / 换环境），则丢弃基准，
+  // 否则 diffLocal 会把“本机缺失”当成删除操作推上云端，可能整库误删。
+  var _sn = loadSnap();
+  if(_sn){
+    var _localN = 0, _snapN = 0;
+    TABLES.forEach(function(k){
+      _localN += (state.store[k] || []).length;
+      _snapN += Object.keys(_sn[k] || {}).length;
+    });
+    if(_snapN > 5 && _localN < _snapN * 0.5) _sn = null;
+  }
+  SYNC.snap = _sn;
   if(!Array.isArray(state.store.trips)) state.store.trips = [];   // 旧数据兜底
   if(!Array.isArray(state.store.costs)) state.store.costs = [];
   if(!Array.isArray(state.store.habits)) state.store.habits = [];
@@ -3552,7 +3566,7 @@ function startApp(){
   }, 8000);
   setInterval(function(){
     if(document.visibilityState !== 'hidden') runSync();
-  }, 45000);
+  }, 60000);
   window.addEventListener('online', function(){ runSync(); });
   window.addEventListener('focus', function(){ runSync(); });
   window.addEventListener('pageshow', function(){ runSync(); });
