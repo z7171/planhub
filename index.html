@@ -1118,7 +1118,7 @@ function scheduleSync(){
 function probeArchivedCols(){
   var done = 0;
   ['ideas','trips'].forEach(function(k){
-    apiRaw('GET', '/' + REMOTE[k] + '?select=archived&limit=1').then(
+    apiRaw('GET', '/rest/v1/' + REMOTE[k] + '?select=archived&limit=1').then(
       function(){ ARCH_COL[k] = true; },
       function(){ ARCH_COL[k] = false; }
     ).then(function(){
