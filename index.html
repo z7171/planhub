@@ -259,7 +259,8 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 .imeta b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .imeta .isub{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .album{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.album-cell{aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#0f1420;cursor:zoom-in}
+.album-cell{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#0f1420;cursor:zoom-in}
+.album-x{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2}
 .album-cell img{width:100%;height:100%;object-fit:cover;display:block}
 .album-empty{padding:26px 12px;text-align:center;color:var(--sub);font-size:13px;background:#f7f9fc;border-radius:12px}
 @media(max-width:1200px){.idea-grid{grid-template-columns:repeat(3,1fr)}}
@@ -1801,7 +1802,9 @@ function renderIdeaDetail(){
 
   html += '<div class="sec"><div class="sec-h">图片</div>' +
     (imgs.length ? '<div class="album idea-album">' + imgs.map(function(src, idx){
-      return '<div class="album-cell" data-act="idea-img-view" data-id="' + i.id + '" data-idx="' + idx + '"><img src="' + esc(src) + '" alt=""></div>';
+      return '<div class="album-cell" data-act="idea-img-view" data-id="' + i.id + '" data-idx="' + idx + '">' +
+        '<img src="' + esc(src) + '" alt="">' +
+        '<button type="button" class="album-x" data-act="idea-img-del-one" data-id="' + i.id + '" data-idx="' + idx + '" title="删除这张">×</button></div>';
     }).join('') + '</div>' : '<div class="empty">这个灵感集还没有图片，点右上角「编辑」补充</div>') + '</div>';
 
   if(i.content || link){
@@ -3508,7 +3511,8 @@ function handleAction(act, el){
     case 'idea-edit-img-del': {
       var ei = Number(el.getAttribute('data-idx'));
       state.ideaEditImgs = (state.ideaEditImgs || []).filter(function(_, k){ return k !== ei; });
-      openIdeaEdit(state.ideaEditId);
+      var ebox = $('idea-edit-imgs');   // 局部重绘，保留已输入内容
+      if(ebox) ebox.innerHTML = ideaThumbsHTML(state.ideaEditImgs, 'idea-edit-img-del', 'idea-edit-img-add');
       break;
     }
     case 'idea-new': openIdeaNew(); break;
@@ -3527,6 +3531,17 @@ function handleAction(act, el){
       var iv = st.ideas.filter(function(x){ return x.id === id; })[0];
       var arr = ideaImages(iv), ix = Number(el.getAttribute('data-idx'));
       ideaGallery(arr, ix);   // 大图浏览：可左右滑动/按钮切换
+      break;
+    }
+    case 'idea-img-del-one': {
+      var dIdx = Number(el.getAttribute('data-idx'));
+      confirmBox('删除这张照片？', function(){
+        var dit = st.ideas.filter(function(x){ return x.id === id; })[0];
+        if(dit && Array.isArray(dit.images)){
+          dit.images = dit.images.filter(function(_, k){ return k !== dIdx; });
+          saveStore(); refreshAll(true); showToast('已删除这张照片');
+        }
+      });
       break;
     }
     case 'idea-del':
