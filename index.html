@@ -487,6 +487,9 @@ var LS_BASE = 'wb_planhub_store_v1::';          // 本地缓存（个人使用�
 var DEFAULT_UID = '7f3a9b2c-4d1e-4f6a-8b5c-2e9d0a1c3f47';  // 固定默认账号，免登录自动同步
 var SUPA_URL = 'https://erajqpppmvnszafzqjdj.supabase.co';
 var SUPA_KEY = 'sb_publishable_GLTP1-6AEVaqLOfDjamuFw_dX8Dm8Qa'; // 公开密钥，配合行级安全使用
+// 服务端 inbox / trips 是否已新增 archived 列（启动时探测）。未建列时归档只在本地生效，避免推送 400 打断同步。
+var ARCH_COL = { ideas:false, trips:false };
+var ARCH_PROBED = false;
 function lsKey(){ return LS_BASE + (state.uid || 'anon'); }
 var CATS = ['工作','出行','创作','生活','学习','社交','其他'];
 var PACK_CATS = ['证件','电子','衣物','洗漱','药品','其他'];
@@ -518,6 +521,7 @@ var ICONS = {
 var state = {
   view:'home', store:null, calY:0, calM:0, selDate:null, projectId:null, tripId:null, ideaId:null, ideaTag:'', ideaImgs:[], uid:'',
   styleTab:'wardrobe', styleLookId:null, wardrobeFilter:{q:'',category:'',ownership:'',archived:false}, lookDraft:null,
+  ideaArchived:false, tripArchived:false,
   showArchived:false, query:'', filterCat:'', filterStatus:'', hideDone:false
 };
 var pendingConfirm = null;
@@ -800,13 +804,17 @@ function toServer(kind, rec){
     time: rec.time || '', project_id: rec.projectId || null,
     note: rec.note || '', deleted: !!rec.deleted, updated_at: upd
   };
-  if(kind === 'trips') return {
-    id: rec.id, user_id: state.uid, dest: rec.dest || '(未命名出行)',
-    project_id: rec.projectId || null,
-    start_date: rec.start || null, end_date: rec.end || null,
-    note: rec.note || '', nodes: rec.nodes || [],
-    deleted: !!rec.deleted, updated_at: upd
-  };
+  if(kind === 'trips'){
+    var trOut = {
+      id: rec.id, user_id: state.uid, dest: rec.dest || '(未命名出行)',
+      project_id: rec.projectId || null,
+      start_date: rec.start || null, end_date: rec.end || null,
+      note: rec.note || '', nodes: rec.nodes || [],
+      deleted: !!rec.deleted, updated_at: upd
+    };
+    if(ARCH_COL.trips) trOut.archived = !!rec.archived;
+    return trOut;
+  }
   if(kind === 'habits') return {
     id: rec.id, user_id: state.uid, name: rec.name || '(未命名习惯)',
     records: rec.records || {}, deleted: !!rec.deleted, updated_at: upd
@@ -834,7 +842,7 @@ function toServer(kind, rec){
     status: rec.status || 'saved', pieces: rec.pieces || [], cover: rec.cover || '',
     deleted: !!rec.deleted, updated_at: upd
   };
-  return {
+  var ideaOut = {
     id: rec.id, user_id: state.uid, title: rec.title || '',
     body: rec.content || '', images: rec.images || [],
     link: rec.link || extractLink(rec.content || ''),
@@ -844,6 +852,8 @@ function toServer(kind, rec){
     source_of: rec.refType ? [rec.refType + ':' + rec.refId] : [],
     deleted: !!rec.deleted, updated_at: upd
   };
+  if(ARCH_COL.ideas) ideaOut.archived = !!rec.archived;
+  return ideaOut;
 }
 function fromServer(kind, r){
   if(kind === 'projects') return {
@@ -877,7 +887,7 @@ function fromServer(kind, r){
   if(kind === 'trips') return {
     id: r.id, dest: r.dest || '', projectId: r.project_id || '',
     start: r.start_date || '', end: r.end_date || '', note: r.note || '',
-    nodes: Array.isArray(r.nodes) ? r.nodes : [],
+    nodes: Array.isArray(r.nodes) ? r.nodes : [], archived: !!r.archived,
     created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
   };
   if(kind === 'costs') return {
@@ -913,6 +923,7 @@ function fromServer(kind, r){
     images: Array.isArray(r.images) ? r.images : [],
     projectId: r.project_id || '',
     ideaState: r.status || '未整理', refType: src[0] || '', refId: src.slice(1).join(':') || '',
+    archived: !!r.archived,
     created: (r.created_at || '').slice(0, 10), updatedAt: r.updated_at
   };
 }
@@ -1102,6 +1113,18 @@ function scheduleSync(){
   clearTimeout(SYNC.timer);
   setSyncStatus('syncing');
   SYNC.timer = setTimeout(runSync, 1500);
+}
+/* 探测服务端 inbox/trips 是否已新增 archived 列；未建列时归档只在本地生效，避免推送 400 打断同步 */
+function probeArchivedCols(){
+  var done = 0;
+  ['ideas','trips'].forEach(function(k){
+    apiRaw('GET', '/' + REMOTE[k] + '?select=archived&limit=1').then(
+      function(){ ARCH_COL[k] = true; },
+      function(){ ARCH_COL[k] = false; }
+    ).then(function(){
+      if(++done === 2){ ARCH_PROBED = true; if(state.store) refreshAll(); }
+    });
+  });
 }
 function runSync(first){
   if(SYNC.running){
@@ -1446,7 +1469,7 @@ function renderHome(){
         '<div class="item-title" style="flex:1">' + esc(x.title) + '</div>' +
         '<button class="btn btn-sm" data-act="edit-task" data-id="' + x.id + '">设置时间</button></div>';
     }).join('') : '<div class="empty">没有待安排的事项</div>') + '</div></div>';
-  var ideas = (state.store.ideas || []);
+  var ideas = (state.store.ideas || []).filter(function(i){ return !i.archived; });
   html += '<div class="sec"><div class="sec-h">灵感集<span class="cnt">' + ideas.length + '</span><button class="more" data-act="nav" data-view="inbox">查看全部 ›</button></div><div class="card">' +
     (ideas.length ? ideas.slice(-3).reverse().map(function(i){
       var txt = i.title || String(i.content || '').split('\n')[0].slice(0, 20) || '未命名灵感集';
@@ -1624,7 +1647,7 @@ function renderProjectDetail(){
     (ms.length ? '<ul class="tl">' + ms.map(function(t){
       return '<li><div class="item-title">' + esc(t.title) + '　<span class="t-date">' + fmtCN(t.due) + (isOverdueTask(t) ? ' · 逾期' : '') + '</span></div></li>';
     }).join('') + '</ul>' : '<div class="empty">暂无关键节点，在清单事项里勾选「关键节点」即可出现在这里</div>') + '</div></div>';
-  var tripList = (state.store.trips || []).filter(function(tr){ return tr.projectId === p.id; });
+  var tripList = (state.store.trips || []).filter(function(tr){ return tr.projectId === p.id && !tr.archived; });
   html += '<div class="sec"><div class="sec-h">出行规划<span class="cnt">' + tripList.length + '</span>' +
     '<button class="btn btn-sm" style="margin-left:auto" data-act="trip-new-for" data-id="' + p.id + '">' + ICONS.plus + '新建出行</button></div>' +
     (tripList.length ? '<div class="card">' + tripList.map(function(tr){
@@ -1728,25 +1751,30 @@ function ideaSetCard(i){
 }
 function renderInbox(){
   if(state.ideaId){ renderIdeaDetail(); return; }   // 已进入详情页
-  var ideas = (state.store.ideas || []).slice().reverse();
+  var activeIdeas = (state.store.ideas || []).filter(function(i){ return !!i.archived === !!state.ideaArchived; });
+  var ideas = activeIdeas.slice().reverse();
   if(state.ideaTag){
     ideas = ideas.filter(function(i){ return ideaTags(i).indexOf(state.ideaTag) >= 0; });
   }
   var allTags = {};
-  (state.store.ideas || []).forEach(function(i){ ideaTags(i).forEach(function(t){ allTags[t] = (allTags[t] || 0) + 1; }); });
+  activeIdeas.forEach(function(i){ ideaTags(i).forEach(function(t){ allTags[t] = (allTags[t] || 0) + 1; }); });
   var tagBar = Object.keys(allTags).sort(function(a, b){ return allTags[b] - allTags[a]; }).map(function(t){
     return '<button class="chip tag-chip' + (state.ideaTag === t ? ' on' : '') + '" data-act="idea-tag" data-tag="' + esc(t) + '">#' + esc(t) + ' ' + allTags[t] + '</button>';
   }).join('');
 
   var html = '<div class="proj-toolbar"><button class="btn btn-primary" data-act="idea-new">' + ICONS.plus + '增加灵感集</button>' +
-    '<span style="font-size:13px;color:var(--sub)">把同类灵感收进一个集子，点开看大图与详情</span></div>';
+    '<button class="btn btn-sm' + (state.ideaArchived ? ' btn-primary' : '') + '" data-act="idea-archive-toggle">' + (state.ideaArchived ? '返回灵感集' : '查看归档') + '</button>' +
+    '<span style="font-size:13px;color:var(--sub)">' + (state.ideaArchived ? '归档中的灵感集' : '把同类灵感收进一个集子，点开看大图与详情') + '</span></div>';
+  if(ARCH_PROBED && !ARCH_COL.ideas){
+    html += '<div class="empty" style="margin-top:10px;text-align:left;line-height:1.6">归档暂只保存在本机。在 Supabase 执行一次 archived 列 SQL 后即可多设备同步。</div>';
+  }
 
-  html += '<div class="sec"><div class="sec-h">灵感集<span class="cnt">' + (state.store.ideas || []).length + ' 个' + (state.ideaTag ? ' · #' + esc(state.ideaTag) : '') + '</span>' +
+  html += '<div class="sec"><div class="sec-h">' + (state.ideaArchived ? '已归档' : '灵感集') + '<span class="cnt">' + activeIdeas.length + ' 个' + (state.ideaTag ? ' · #' + esc(state.ideaTag) : '') + '</span>' +
     (state.ideaTag ? '<button class="btn btn-sm" style="margin-left:auto" data-act="idea-tag" data-tag="">清除筛选</button>' : '') + '</div>' +
     (tagBar ? '<div class="tag-bar">' + tagBar + '</div>' : '') + '</div>';
 
   if(!ideas.length){
-    html += '<div class="empty">' + (state.ideaTag ? '这个标签下还没有灵感集' : '还没有灵感集，点左上角「增加灵感集」开始收集') + '</div>';
+    html += '<div class="empty">' + (state.ideaArchived ? '归档里还没有灵感集' : (state.ideaTag ? '这个标签下还没有灵感集' : '还没有灵感集，点左上角「增加灵感集」开始收集')) + '</div>';
   } else {
     html += '<div class="idea-set-grid">' + ideas.map(ideaSetCard).join('') + '</div>';
   }
@@ -1767,6 +1795,7 @@ function renderIdeaDetail(){
     (i.created ? '<span class="chip chip-gray">' + fmtCN(i.created) + '</span>' : '') +
     '</div></div>' +
     '<button class="btn btn-sm" data-act="idea-edit" data-id="' + i.id + '">' + ICONS.edit + '编辑</button>' +
+    '<button class="btn btn-sm" data-act="idea-archive" data-id="' + i.id + '">' + (i.archived ? '取消归档' : '归档') + '</button>' +
     '<button class="btn btn-sm btn-soft-danger" data-act="idea-del" data-id="' + i.id + '">' + ICONS.trash + '删除</button>' +
     '</div>';
 
@@ -2298,7 +2327,7 @@ function tripCardHTML(tr){
 }
 function renderTrips(){
   if(state.tripId){ renderTripDetail(); return; }
-  var trips = (state.store.trips || []).slice().sort(function(a, b){
+  var trips = (state.store.trips || []).filter(function(tr){ return !!tr.archived === !!state.tripArchived; }).slice().sort(function(a, b){
     return String(a.start || 'z').localeCompare(String(b.start || 'z'));
   });
   var ing = [], up = [], past = [];
@@ -2307,7 +2336,11 @@ function renderTrips(){
     if(s === '进行中') ing.push(tr); else if(s === '已结束') past.push(tr); else up.push(tr);
   });
   var html = '<div class="proj-toolbar"><button class="btn btn-primary" data-act="trip-new">' + ICONS.plus + '新增出行</button>' +
-    '<span style="font-size:13px;color:var(--sub)">从企划出发规划路线 · 每个节点可对比多套方案</span></div>';
+    '<button class="btn btn-sm' + (state.tripArchived ? ' btn-primary' : '') + '" data-act="trip-archive-toggle">' + (state.tripArchived ? '返回出行' : '查看归档') + '</button>' +
+    '<span style="font-size:13px;color:var(--sub)">' + (state.tripArchived ? '归档中的出行' : '从企划出发规划路线 · 每个节点可对比多套方案') + '</span></div>';
+  if(ARCH_PROBED && !ARCH_COL.trips){
+    html += '<div class="empty" style="margin-top:10px;text-align:left;line-height:1.6">归档暂只保存在本机。在 Supabase 执行一次 archived 列 SQL 后即可多设备同步。</div>';
+  }
   function sec(title, arr){
     if(!arr.length) return '';
     return '<div class="sec"><div class="sec-h">' + title + '<span class="cnt">' + arr.length + '</span></div>' +
@@ -2315,7 +2348,7 @@ function renderTrips(){
   }
   html += sec('进行中', ing) + sec('即将出发', up) + sec('已结束', past);
   if(!trips.length){
-    html += '<div class="empty">还没有出行规划<br>先建一个出行，再按交通 / 住宿 / 景点逐个加节点，每个节点可以放多套方案对比</div>';
+    html += '<div class="empty">' + (state.tripArchived ? '归档里还没有出行' : '还没有出行规划<br>先建一个出行，再按交通 / 住宿 / 景点逐个加节点，每个节点可以放多套方案对比') + '</div>';
   }
   $('view-trips').innerHTML = html;
 }
@@ -2377,7 +2410,8 @@ function renderTripDetail(){
     (pr ? '<span class="chip chip-teal">' + esc(pr.name) + '</span>' : '<span class="chip chip-gray">未关联企划</span>') +
     (tr.start ? '<span class="chip chip-gray">' + fmtCN(tr.start) + (tr.end && tr.end !== tr.start ? ' ~ ' + fmtCN(tr.end) : '') + ' · ' + tripLen(tr) + ' 天</span>' : '') +
     '<span class="chip chip-gray">' + tripStatus(tr) + '</span></div></div>' +
-    '<button class="btn btn-sm" data-act="trip-edit" data-id="' + tr.id + '">编辑</button></div>';
+    '<button class="btn btn-sm" data-act="trip-edit" data-id="' + tr.id + '">编辑</button>' +
+    '<button class="btn btn-sm" data-act="trip-archive" data-id="' + tr.id + '">' + (tr.archived ? '取消归档' : '归档') + '</button></div>';
 
   html += '<div class="cmp-cards">' +
     '<div class="cmp-card active"><span>当前方案</span><b>' + (cur.nodes ? money(cur.cost) : '—') + '</b><em>' + (cur.nodes ? fmtDur(cur.mins) : '未规划') + '</em></div>' +
@@ -3502,6 +3536,12 @@ function handleAction(act, el){
         saveStore(); closeModal(); refreshAll(); showToast('已删除');
       });
       break;
+    case 'idea-archive-toggle': state.ideaArchived = !state.ideaArchived; state.ideaId = null; refreshAll(true); break;
+    case 'idea-archive': {
+      var ia = st.ideas.filter(function(x){ return x.id === id; })[0];
+      if(ia){ ia.archived = !ia.archived; saveStore(); refreshAll(true); showToast(ia.archived ? '已归档' : '已取消归档'); }
+      break;
+    }
     case 'style-tab': state.styleTab = el.getAttribute('data-tab') || 'wardrobe'; state.styleLookId = null; state.lookDraft = null; state.lookSel = null; refreshAll(true); break;
     case 'wardrobe-add': openWardrobeForm(null); break;
     case 'wardrobe-open': openWardrobeForm(id); break;
@@ -3550,6 +3590,12 @@ function handleAction(act, el){
     case 'trip-edit': openTripForm(id); break;
     case 'trip-open': state.tripId = id; state.view = 'trips'; refreshAll(); break;
     case 'trip-back': state.tripId = null; refreshAll(); break;
+    case 'trip-archive-toggle': state.tripArchived = !state.tripArchived; state.tripId = null; refreshAll(true); break;
+    case 'trip-archive': {
+      var ta = findTrip(id);
+      if(ta){ ta.archived = !ta.archived; saveStore(); refreshAll(true); showToast(ta.archived ? '已归档' : '已取消归档'); }
+      break;
+    }
     case 'cost-edit': openCostForm(id); break;
     case 'ai-toggle': AI.open ? aiClose() : aiOpen(); break;
     case 'ai-close': aiClose(); break;
@@ -4142,6 +4188,7 @@ function startApp(){
   initChrome();
   refreshAll();
   showApp();
+  probeArchivedCols();   // 探测 archived 列（异步，不阻塞首次同步）
   runSync(true);
   // 前台每 8 秒做一次「轻量探测」（8 个几十字节的小请求），发现别人改了才整同步；
   // 每 45 秒兜底整同步一次，防止极端情况（如对方时钟偏慢导致时间戳不回退）漏掉更新。
