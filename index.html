@@ -199,8 +199,6 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
   .topbar h1{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sync-chip{padding:4px 6px}
   .sync-chip #sync-label{display:inline;font-size:10.5px}
-  #top-add span{display:none}
-  #top-add{padding:0 10px;min-width:44px}
   .topbar .icon-btn{width:36px;height:36px}
 }
 @media(max-width:768px){#view-home .proj-card,#view-projects .proj-card{padding:10px 12px}}
@@ -448,7 +446,6 @@ label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
       <button class="icon-btn" data-act="export" id="top-export" title="导出 JSON 备份"></button>
       <button class="icon-btn" data-act="import" id="top-import" title="导入恢复"></button>
       <button class="icon-btn" data-act="force-upload" id="top-upload" title="以本机为准上传"></button>
-      <button class="btn btn-primary btn-sm" data-act="quick-add" id="top-add" style="min-height:38px"></button>
       <input type="file" id="import-file" accept=".json,application/json" style="display:none">
     </div>
     <section id="view-home" class="view active"></section>
@@ -1343,7 +1340,6 @@ function initChrome(){
   $('top-export').innerHTML = ICONS.export;
   $('top-import').innerHTML = ICONS.import;
   $('top-upload').innerHTML = ICONS.upload;
-  $('top-add').innerHTML = ICONS.plus + '<span>新增</span>';
   var t = todayStr();
   $('tabbar').innerHTML =
     '<button data-act="nav" data-view="home" data-tab="home">' + ICONS.home + '<span>首页</span></button>' +
